@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مركز التحكم | NASHM CARGO - نشم كارغو</title>
+  <style>
+    :root {
+      --bg-main: #080e1a;
+      --bg-sidebar: #0e1626;
+      --bg-card: #131e32;
+      --bg-input: #1a2842;
+      --border: #243554;
+      --primary: #f97316;
+      --primary-hover: #ea580c;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif; }
+    body { background: var(--bg-main); color: var(--text-main); min-height: 100vh; display: flex; }
+
+    #loginOverlay {
+      position: fixed; inset: 0; background: #080e1a;
+      z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .login-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px;
+      padding: 28px; width: 100%; max-width: 400px; text-align: center;
+    }
+
+    aside {
+      width: 245px; background: var(--bg-sidebar); border-left: 1px solid var(--border);
+      display: flex; flex-direction: column; justify-content: space-between;
+      position: fixed; top: 0; bottom: 0; right: 0; z-index: 200;
+    }
+    .brand-box { padding: 20px 16px; border-bottom: 1px solid var(--border); }
+    .brand-box h1 { font-size: 20px; font-weight: 900; }
+    .brand-box span { color: var(--primary); }
+    .brand-box p { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+    nav { padding: 12px 10px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .nav-btn {
+      background: transparent; border: none; color: var(--text-muted); padding: 11px 12px;
+      border-radius: 10px; text-align: right; font-size: 14px; font-weight: 700;
+      cursor: pointer; display: flex; align-items: center; gap: 8px;
+    }
+    .nav-btn.active { background: rgba(249, 115, 22, 0.16); color: var(--primary); }
+
+    .sidebar-footer { padding: 14px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-muted); }
+
+    main { flex: 1; margin-right: 245px; padding: 18px; max-width: calc(100vw - 245px); }
+    .topbar {
+      display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between;
+      align-items: center; margin-bottom: 18px; background: var(--bg-card);
+      padding: 14px 18px; border-radius: 14px; border: 1px solid var(--border);
+    }
+
+    .btn {
+      padding: 8px 14px; border-radius: 9px; border: none; cursor: pointer;
+      font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; gap: 6px;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-main); }
+    .btn-whatsapp { background: #16a34a; color: #fff; }
+    .btn-danger { background: rgba(239,68,68,0.16); color: #f87171; border: 1px solid rgba(239,68,68,0.35); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; border-right: 4px solid var(--accent, var(--primary));
+    }
+    .kpi-title { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+    .kpi-val { font-size: 22px; font-weight: 800; }
+    .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+    .tab-section { display: none; }
+    .tab-section.active { display: block; }
+
+    .toolbar {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    }
+    input, select, textarea {
+      background: var(--bg-input); border: 1px solid var(--border); color: var(--text-main);
+      padding: 9px 12px; border-radius: 9px; font-size: 13px; outline: none;
+    }
+
+    .card-box {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
+      overflow-x: auto;
+    }
+    table { width: 100%; border-collapse: collapse; min-width: 900px; }
+    th, td { padding: 11px 13px; text-align: right; border-bottom: 1px solid var(--border); font-size: 13px; }
+    th { color: var(--text-muted); background: rgba(255,255,255,0.02); }
+
+    .badge { padding: 4px 8px; border-radius: 7px; font-size: 11px; font-weight: 700; display: inline-block; }
+    .st-pending { background: rgba(245,158,11,0.16); color: #fbbf24; }
+    .st-picked { background: rgba(59,130,246,0.16); color: #60a5fa; }
+    .st-transit { background: rgba(249,115,22,0.16); color: #fb923c; }
+    .st-arrived { background: rgba(168,85,247,0.16); color: #c084fc; }
+    .st-delivered { background: rgba(16,185,129,0.16); color: #34d399; }
+    .st-cancelled { background: rgba(239,68,68,0.16); color: #f87171; }
+
+    .modal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+      z-index: 1000; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal.active { display: flex; }
+    .modal-body {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px;
+      width: 100%; max-width: 680px; max-height: 90vh; overflow-y: auto; padding: 20px;
+    }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 12px; color: var(--text-muted); font-weight: 700; }
+
+    @media (max-width: 880px) {
+      aside { width: 100%; height: auto; position: relative; border-left: none; border-bottom: 1px solid var(--border); }
+      nav { flex-direction: row; overflow-x: auto; }
+      main { margin-right: 0; max-width: 100%; padding: 12px; }
+      body { flex-direction: column; }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea { position: fixed; inset: 0; background: #fff; color: #000; padding: 24px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="loginOverlay">
+    <div class="login-card">
+      <div style="display:inline-block; background:rgba(249,115,22,0.15); color:var(--primary); padding:5px 12px; border-radius:99px; font-size:12px; font-weight:800; margin-bottom:10px;">
+        NASHM CARGO • مركز التحكم
+      </div>
+      <h2 style="margin-bottom:6px;">لوحة إدارة الشحنات</h2>
+      <p style="color:var(--text-muted); font-size:13px; margin-bottom:16px;">
+        شحن بري من بورتسودان إلى جميع ولايات السودان
+      </p>
+      <div class="form-group" style="text-align:right; margin-bottom:12px;">
+        <label>الصلاحية</label>
+        <select id="roleSelect">
+          <option value="admin">المدير العام (كافة الصلاحيات)</option>
+          <option value="ops">مشرف عمليات بورتسودان</option>
+          <option value="driver">مندوب استلام وتسليم</option>
+        </select>
+      </div>
+      <div class="form-group" style="text-align:right; margin-bottom:16px;">
+        <label>رمز الدخول (الافتراضي: 2026)</label>
+        <input type="password" id="pinInput" value="2026" />
+      </div>
+      <button type="button" class="btn btn-primary" style="width:100%; justify-content:center; padding:11px; font-size:14px;" onclick="enterPanel()">
+        دخول إلى النظام
+      </button>
+    </div>
+  </div>
+
+  <aside>
+    <div>
+      <div class="brand-box">
+        <h1>NASHM <span>CARGO</span></h1>
+        <p>مركز التحكم اللوجستي</p>
+      </div>
+      <nav>
+        <button type="button" class="nav-btn active" onclick="switchTab('shipments', this)">📦 الشحنات والعمليات</button>
+        <button type="button" class="nav-btn" onclick="switchTab('merchants', this)">🏪 حسابات التجار</button>
+        <button type="button" class="nav-btn" onclick="switchTab('drivers', this)">🚚 المناديب والسائقين</button>
+        <button type="button" class="nav-btn" onclick="switchTab('finance', this)">💰 المالية والمصاريف</button>
+        <button type="button" class="nav-btn" onclick="switchTab('backup', this)">💾 النسخ الاحتياطي</button>
+      </nav>
+    </div>
+    <div class="sidebar-footer">
+      <div id="roleLabel" style="color:var(--text-main); font-weight:700; margin-bottom:4px;">المدير العام</div>
+      <div>الانطلاق: بورتسودان</div>
+      <button type="button" class="btn btn-danger btn-sm" style="width:100%; justify-content:center; margin-top:10px;" onclick="lockPanel()">قفل الشاشة</button>
+    </div>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <div>
+        <h2 id="pageTitle" style="font-size:18px;">📦 الشحنات والعمليات</h2>
+        <small style="color:var(--text-muted);">إدارة الاستلام، النقل للولايات، والتسليم لباب المستلم</small>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a href="https://nashm-cargo.github.io/" target="_blank" class="btn btn-outline">🌐 الموقع الرسمي</a>
+        <button type="button" class="btn btn-primary" onclick="openShipmentModal()">➕ شحنة جديدة</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card" style="--accent:#3b82f6;">
+        <div class="kpi-title">إجمالي الشحنات</div>
+        <div class="kpi-val" id="kpiTotal">0</div>
+        <div class="kpi-sub">جميع البوالص</div>
+      </div>
+      <div class="kpi-card" style="--accent:#f59e0b;">
+        <div class="kpi-title">قيد الاستلام (بورتسودان)</div>
+        <div class="kpi-val" id="kpiPending">0</div>
+        <div class="kpi-sub">بانتظار المندوب</div>
+      </div>
+      <div class="kpi-card" style="--accent:#f97316;">
+        <div class="kpi-title">في الطريق للولايات</div>
+        <div class="kpi-val" id="kpiTransit">0</div>
+        <div class="kpi-sub">شحن بري نشط</div>
+      </div>
+      <div class="kpi-card" style="--accent:#10b981;">
+        <div class="kpi-title">تم التسليم للباب</div>
+        <div class="kpi-val" id="kpiDelivered">0</div>
+        <div class="kpi-sub">مكتملة</div>
+      </div>
+      <div class="kpi-card" style="--accent:#8b5cf6;">
+        <div class="kpi-title">صافي الإيرادات (SDG)</div>
+        <div class="kpi-val" id="kpiNet">0</div>
+        <div class="kpi-sub" id="kpiSub">بعد المصاريف</div>
+      </div>
+    </div>
+
+    <section id="tab-shipments" class="tab-section active">
+      <div class="toolbar">
+        <input type="text" id="searchBox" placeholder="🔍 بحث برقم البوليصة، الاسم، الهاتف..." oninput="renderShipments()" style="flex:1; min-width:200px;" />
+        <select id="filterStatus" onchange="renderShipments()">
+          <option value="ALL">جميع الحالات</option>
+          <option value="pending">1. انتظار الاستلام</option>
+          <option value="picked">2. تم الاستلام (بورتسودان)</option>
+          <option value="transit">3. في الطريق للولاية</option>
+          <option value="arrived">4. وصلت مدينة الوجهة</option>
+          <option value="delivered">5. تم التسليم للباب</option>
+          <option value="cancelled">ملغاة / مرتجعة</option>
+        </select>
+        <select id="filterState" onchange="renderShipments()">
+          <option value="ALL">جميع الولايات</option>
+          <option value="نهر النيل">نهر النيل (عطبرة / الدامر / شندي)</option>
+          <option value="الشمالية">الشمالية (دنقلا / مروي / كريمة)</option>
+          <option value="الخرطوم">الخرطوم</option>
+          <option value="كسلا">كسلا</option>
+          <option value="القضارف">القضارف</option>
+          <option value="الجزيرة">الجزيرة (مدني / المناقل)</option>
+          <option value="سنار">سنار</option>
+          <option value="النيل الأبيض">النيل الأبيض</option>
+          <option value="شمال كردفان">شمال كردفان</option>
+        </select>
+      </div>
+
+      <div class="card-box">
+        <table>
+          <thead>
+            <tr>
+              <th>البوليصة</th>
+              <th>المرسل (بورتسودان)</th>
+              <th>المستلم والوجهة</th>
+              <th>الشحنة</th>
+              <th>التكلفة والدفع</th>
+              <th>الكابتن</th>
+              <th>الحالة</th>
+              <th>الصلاحيات</th>
+            </tr>
+          </thead>
+          <tbody id="shipmentsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-merchants" class="tab-section">
+      <div class="card-box">
+        <table>
+          <thead>
+            <tr>
+              <th>التاجر / المحل</th>
+              <th>الهاتف</th>
+              <th>عدد الشحنات</th>
+              <th>الإجمالي</th>
+              <th>المدفوع</th>
+              <th>الآجل / COD</th>
+              <th>واتساب</th>
+            </tr>
+          </thead>
+          <tbody id="merchantsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-drivers" class="tab-section">
+      <div class="toolbar">
+        <input type="text" id="drvName" placeholder="اسم الكابتن / السائق" />
+        <input type="tel" id="drvPhone" placeholder="رقم الهاتف" />
+        <select id="drvType">
+          <option value="مندوب استلام (بورتسودان)">مندوب استلام (بورتسودان)</option>
+          <option value="سائق شاحنة (خطوط الولايات)">سائق شاحنة (خطوط الولايات)</option>
+          <option value="مندوب تسليم (الولايات)">مندوب تسليم (الولايات)</option>
+        </select>
+        <button type="button" class="btn btn-primary" onclick="addDriver()">➕ إضافة</button>
+      </div>
+      <div class="card-box">
+        <table>
+          <thead>
+            <tr>
+              <th>الاسم</th>
+              <th>الهاتف</th>
+              <th>التخصص</th>
+              <th>شحنات نشطة</th>
+              <th>إجمالي المسند</th>
+              <th>إجراء</th>
+            </tr>
+          </thead>
+          <tbody id="driversBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-finance" class="tab-section">
+      <div class="toolbar">
+        <input type="text" id="expDesc" placeholder="بيان المصروف (وقود، تغليف، عمولة...)" style="flex:1;" />
+        <input type="number" id="expVal" placeholder="المبلغ (SDG)" />
+        <button type="button" class="btn btn-primary" onclick="addExpense()">➕ تسجيل مصروف</button>
+      </div>
+      <div class="card-box">
+        <table>
+          <thead>
+            <tr>
+              <th>التاريخ</th>
+              <th>البيان</th>
+              <th>المبلغ (SDG)</th>
+              <th>إجراء</th>
+            </tr>
+          </thead>
+          <tbody id="expensesBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-backup" class="tab-section">
+      <div class="card-box" style="padding:20px; max-width:600px;">
+        <h3 style="margin-bottom:10px;">تصدير واستعادة البيانات</h3>
+        <p style="color:var(--text-muted); font-size:13px; margin-bottom:16px;">
+          احفظ نسخة احتياطية بصيغة JSON أو استعد بياناتك في أي وقت.
+        </p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" onclick="exportJSON()">📥 تحميل نسخة JSON</button>
+          <label class="btn btn-outline" style="cursor:pointer;">
+            📤 استعادة JSON
+            <input type="file" accept=".json" style="display:none;" onchange="importJSON(event)" />
+          </label>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal" id="shipmentModal">
+    <div class="modal-body">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; border-bottom:1px solid var(--border); padding-bottom:10px;">
+        <h3 id="modalTitle">تسجيل شحنة جديدة</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal()">✕ إغلاق</button>
+      </div>
+      <form id="shipmentForm" onsubmit="saveShipment(event)">
+        <input type="hidden" id="editId" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label>اسم المرسل (أو التاجر) *</label>
+            <input type="text" id="senderName" required />
+          </div>
+          <div class="form-group">
+            <label>هاتف المرسل *</label>
+            <input type="tel" id="senderPhone" required placeholder="09xxxxxxxx" />
+          </div>
+          <div class="form-group full">
+            <label>عنوان الاستلام في بورتسودان *</label>
+            <input type="text" id="pickupAddress" required placeholder="الحي، السوق، أو المخزن" />
+          </div>
+          <div class="form-group">
+            <label>اسم المستلم *</label>
+            <input type="text" id="receiverName" required />
+          </div>
+          <div class="form-group">
+            <label>هاتف المستلم *</label>
+            <input type="tel" id="receiverPhone" required placeholder="09xxxxxxxx" />
+          </div>
+          <div class="form-group">
+            <label>الولاية الوجهة *</label>
+            <select id="destinationState" required>
+              <option value="نهر النيل (عطبرة / الدامر / شندي)">نهر النيل (عطبرة / الدامر / شندي)</option>
+              <option value="الشمالية (دنقلا / مروي / كريمة)">الشمالية (دنقلا / مروي / كريمة)</option>
+              <option value="الخرطوم">الخرطوم</option>
+              <option value="كسلا">كسلا</option>
+              <option value="القضارف">القضارف</option>
+              <option value="الجزيرة (مدني / المناقل)">الجزيرة (مدني / المناقل)</option>
+              <option value="سنار">سنار</option>
+              <option value="النيل الأبيض">النيل الأبيض</option>
+              <option value="شمال كردفان">شمال كردفان</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>عنوان التسليم (باب المستلم) *</label>
+            <input type="text" id="deliveryAddress" required placeholder="المدينة، الحي، أقرب معلم" />
+          </div>
+          <div class="form-group">
+            <label>نوع العميل</label>
+            <select id="clientType">
+              <option value="تاجر / محل">تاجر / محل</option>
+              <option value="فرد">فرد</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>وصف الشحنة *</label>
+            <input type="text" id="cargoDesc" required placeholder="مثال: 3 كراتين - 15 كجم" />
+          </div>
+          <div class="form-group">
+            <label>رسوم الشحن (SDG) *</label>
+            <input type="number" id="price" required />
+          </div>
+          <div class="form-group">
+            <label>حالة الدفع</label>
+            <select id="paymentStatus">
+              <option value="مدفوع مسبقاً">مدفوع مسبقاً</option>
+              <option value="الدفع عند الاستلام (COD)">الدفع عند الاستلام (COD)</option>
+              <option value="حساب آجل (تاجر)">حساب آجل (تاجر)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>الكابتن / السائق</label>
+            <select id="driverName"></select>
+          </div>
+          <div class="form-group">
+            <label>حالة الشحنة</label>
+            <select id="status">
+              <option value="pending">1. انتظار الاستلام</option>
+              <option value="picked">2. تم الاستلام (بورتسودان)</option>
+              <option value="transit">3. في الطريق للولاية</option>
+              <option value="arrived">4. وصلت مدينة الوجهة</option>
+              <option value="delivered">5. تم التسليم للباب</option>
+              <option value="cancelled">ملغاة / مرتجعة</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label>ملاحظات</label>
+            <textarea id="notes" rows="2"></textarea>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
+          <button type="button" class="btn btn-outline" onclick="closeModal()">إلغاء</button>
+          <button type="submit" class="btn btn-primary">💾 حفظ الشحنة</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="printArea" style="display:none;"></div>
+
+  <script>
+    const STATUS_MAP = {
+      pending:   { label: '1. انتظار الاستلام', cls: 'st-pending', next: 'picked', nextText: 'تأكيد الاستلام' },
+      picked:    { label: '2. تم الاستلام (بورتسودان)', cls: 'st-picked', next: 'transit', nextText: 'بدء النقل البري' },
+      transit:   { label: '3. في الطريق للولاية', cls: 'st-transit', next: 'arrived', nextText: 'تأكيد الوصول' },
+      arrived:   { label: '4. وصلت مدينة الوجهة', cls: 'st-arrived', next: 'delivered', nextText: 'تسليم للمستلم' },
+      delivered: { label: '5. تم التسليم للباب', cls: 'st-delivered', next: null, nextText: null },
+      cancelled: { label: 'ملغاة / مرتجعة', cls: 'st-cancelled', next: null, nextText: null }
+    };
+
+    const store = {};
+    function readStore(k) {
+      try { return window.localStorage.getItem(k); } catch (e) { return store[k] || null; }
+    }
+    function writeStore(k, v) {
+      store[k] = v;
+      try { window.localStorage.setItem(k, v); } catch (e) {}
+    }
+
+    let db = JSON.parse(readStore('nashm_admin_db')) || {
+      pin: '2026',
+      shipments: [
+        {
+          id: 'NSH-2026-101', date: '2026-12-08',
+          senderName: 'أسواق البحر الأحمر', senderPhone: '0962985364', pickupAddress: 'بورتسودان - السوق الكبير',
+          receiverName: 'أحمد عثمان', receiverPhone: '0912345678',
+          destinationState: 'نهر النيل (عطبرة / الدامر / شندي)', deliveryAddress: 'عطبرة - حي المطار',
+          clientType: 'تاجر / محل', cargoDesc: '4 كراتين إلكترونيات',
+          price: 85000, paymentStatus: 'مدفوع مسبقاً', driverName: 'كابتن محمد علي',
+          status: 'transit', notes: 'قابل للكسر'
+        },
+        {
+          id: 'NSH-2026-102', date: '2026-12-08',
+          senderName: 'سارة إبراهيم', senderPhone: '0966837771', pickupAddress: 'بورتسودان - حي المطار',
+          receiverName: 'منى عبدالله', receiverPhone: '0922223334',
+          destinationState: 'كسلا', deliveryAddress: 'كسلا - حي الميرغنية',
+          clientType: 'فرد', cargoDesc: 'طرد ملابس (10 كجم)',
+          price: 45000, paymentStatus: 'الدفع عند الاستلام (COD)', driverName: 'كابتن طارق حسن',
+          status: 'pending', notes: ''
+        }
+      ],
+      drivers: [
+        { name: 'كابتن محمد علي', phone: '0911111111', type: 'سائق شاحنة (خطوط الولايات)' },
+        { name: 'كابتن طارق حسن', phone: '0922222222', type: 'مندوب استلام (بورتسودان)' }
+      ],
+      expenses: [
+        { id: 1, date: '2026-12-08', desc: 'تغليف وبوالص شحن', amount: 12000 }
+      ]
+    };
+
+    function saveDB() {
+      writeStore('nashm_admin_db', JSON.stringify(db));
+      renderAll();
+    }
+
+    function enterPanel() {
+      const pin = (document.getElementById('pinInput').value || '').trim();
+      const sel = document.getElementById('roleSelect');
+      if (pin === db.pin || pin === '2026') {
+        document.getElementById('roleLabel').textContent = sel.options[sel.selectedIndex].text;
+        document.getElementById('loginOverlay').style.display = 'none';
+        renderAll();
+      } else {
+        alert('رمز الدخول غير صحيح! الرمز الافتراضي هو 2026');
+      }
+    }
+
+    function lockPanel() {
+      document.getElementById('loginOverlay').style.display = 'flex';
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+      document.getElementById('pageTitle').textContent = btn.textContent;
+    }
+
+    function renderAll() {
+      updateKPIs();
+      renderShipments();
+      renderMerchants();
+      renderDrivers();
+      renderExpenses();
+    }
+
+    function updateKPIs() {
+      const valid = db.shipments.filter(s => s.status !== 'cancelled');
+      document.getElementById('kpiTotal').textContent = db.shipments.length;
+      document.getElementById('kpiPending').textContent = db.shipments.filter(s => ['pending', 'picked'].includes(s.status)).length;
+      document.getElementById('kpiTransit').textContent = db.shipments.filter(s => ['transit', 'arrived'].includes(s.status)).length;
+      document.getElementById('kpiDelivered').textContent = db.shipments.filter(s => s.status === 'delivered').length;
+      const gross = valid.reduce((a, b) => a + Number(b.price || 0), 0);
+      const exp = db.expenses.reduce((a, b) => a + Number(b.amount || 0), 0);
+      document.getElementById('kpiNet').textContent = (gross - exp).toLocaleString();
+      document.getElementById('kpiSub').textContent = 'دخل: ' + gross.toLocaleString() + ' | مصاريف: ' + exp.toLocaleString();
+    }
+
+    function renderShipments() {
+      const q = (document.getElementById('searchBox').value || '').toLowerCase();
+      const st = document.getElementById('filterStatus').value;
+      const state = document.getElementById('filterState').value;
+
+      const list = db.shipments.filter(s => {
+        const mQ = s.id.toLowerCase().includes(q) || s.senderName.toLowerCase().includes(q) ||
+                   s.receiverName.toLowerCase().includes(q) || s.senderPhone.includes(q) || s.receiverPhone.includes(q);
+        const mS = st === 'ALL' || s.status === st;
+        const mState = state === 'ALL' || s.destinationState.includes(state);
+        return mQ && mS && mState;
+      });
+
+      document.getElementById('shipmentsBody').innerHTML = list.map(s => {
+        const info = STATUS_MAP[s.status] || STATUS_MAP.pending;
+        return '<tr>' +
+          '<td><strong style="color:var(--primary);">' + s.id + '</strong><br><small style="color:var(--text-muted);">' + s.date + '</small></td>' +
+          '<td><strong>' + s.senderName + '</strong> <small>(' + s.clientType + ')</small><br><small>📞 ' + s.senderPhone + '</small><br><small style="color:var(--text-muted);">📍 ' + s.pickupAddress + '</small></td>' +
+          '<td><strong>' + s.receiverName + '</strong><br><small>📞 ' + s.receiverPhone + '</small><br><small style="color:#60a5fa;">🚚 ' + s.destinationState + ' - ' + s.deliveryAddress + '</small></td>' +
+          '<td>' + s.cargoDesc + '</td>' +
+          '<td><strong>' + Number(s.price).toLocaleString() + ' SDG</strong><br><small style="color:var(--text-muted);">' + s.paymentStatus + '</small></td>' +
+          '<td>' + (s.driverName || '—') + '</td>' +
+          '<td><span class="badge ' + info.cls + '">' + info.label + '</span></td>' +
+          '<td><div style="display:flex; gap:5px; flex-wrap:wrap;">' +
+            (info.next ? '<button type="button" class="btn btn-primary btn-sm" onclick="advance(\'' + s.id + '\',\'' + info.next + '\')">⚡ ' + info.nextText + '</button>' : '') +
+            '<button type="button" class="btn btn-whatsapp btn-sm" onclick="waMsg(\'' + s.id + '\')">💬</button>' +
+            '<button type="button" class="btn btn-outline btn-sm" onclick="printSlip(\'' + s.id + '\')">🖨️</button>' +
+            '<button type="button" class="btn btn-outline btn-sm" onclick="editItem(\'' + s.id + '\')">✏️</button>' +
+            '<button type="button" class="btn btn-danger btn-sm" onclick="delItem(\'' + s.id + '\')">🗑️</button>' +
+          '</div></td></tr>';
+      }).join('');
+    }
+
+    function advance(id, next) {
+      const idx = db.shipments.findIndex(x => x.id === id);
+      if (idx > -1) { db.shipments[idx].status = next; saveDB(); }
+    }
+
+    function fillDrivers(selVal = '') {
+      const sel = document.getElementById('driverName');
+      sel.innerHTML = '<option value="">-- اختر الكابتن --</option>' +
+        db.drivers.map(d => '<option value="' + d.name + '"' + (d.name === selVal ? ' selected' : '') + '>' + d.name + '</option>').join('');
+    }
+
+    function openShipmentModal() {
+      document.getElementById('shipmentForm').reset();
+      document.getElementById('editId').value = '';
+      document.getElementById('modalTitle').textContent = '➕ تسجيل شحنة جديدة';
+      fillDrivers();
+      document.getElementById('shipmentModal').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('shipmentModal').classList.remove('active');
+    }
+
+    function editItem(id) {
+      const s = db.shipments.find(x => x.id === id);
+      if (!s) return;
+      document.getElementById('editId').value = s.id;
+      document.getElementById('senderName').value = s.senderName;
+      document.getElementById('senderPhone').value = s.senderPhone;
+      document.getElementById('pickupAddress').value = s.pickupAddress;
+      document.getElementById('receiverName').value = s.receiverName;
+      document.getElementById('receiverPhone').value = s.receiverPhone;
+      document.getElementById('destinationState').value = s.destinationState;
+      document.getElementById('deliveryAddress').value = s.deliveryAddress;
+      document.getElementById('clientType').value = s.clientType;
+      document.getElementById('cargoDesc').value = s.cargoDesc;
+      document.getElementById('price').value = s.price;
+      document.getElementById('paymentStatus').value = s.paymentStatus;
+      fillDrivers(s.driverName);
+      document.getElementById('status').value = s.status;
+      document.getElementById('notes').value = s.notes || '';
+      document.getElementById('modalTitle').textContent = '✏️ تعديل الشحنة (' + s.id + ')';
+      document.getElementById('shipmentModal').classList.add('active');
+    }
+
+    function saveShipment(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editId').value;
+      const item = {
+        id: editId || ('NSH-2026-' + Math.floor(100 + Math.random() * 900)),
+        date: new Date().toISOString().split('T')[0],
+        senderName: document.getElementById('senderName').value,
+        senderPhone: document.getElementById('senderPhone').value,
+        pickupAddress: document.getElementById('pickupAddress').value,
+        receiverName: document.getElementById('receiverName').value,
+        receiverPhone: document.getElementById('receiverPhone').value,
+        destinationState: document.getElementById('destinationState').value,
+        deliveryAddress: document.getElementById('deliveryAddress').value,
+        clientType: document.getElementById('clientType').value,
+        cargoDesc: document.getElementById('cargoDesc').value,
+        price: document.getElementById('price').value,
+        paymentStatus: document.getElementById('paymentStatus').value,
+        driverName: document.getElementById('driverName').value,
+        status: document.getElementById('status').value,
+        notes: document.getElementById('notes').value
+      };
+      if (editId) {
+        const idx = db.shipments.findIndex(x => x.id === editId);
+        item.date = db.shipments[idx].date;
+        db.shipments[idx] = item;
+      } else {
+        db.shipments.unshift(item);
+      }
+      saveDB();
+      closeModal();
+    }
+
+    function delItem(id) {
+      if (confirm('حذف الشحنة ' + id + '؟')) {
+        db.shipments = db.shipments.filter(x => x.id !== id);
+        saveDB();
+      }
+    }
+
+    function renderMerchants() {
+      const map = {};
+      db.shipments.filter(s => s.status !== 'cancelled').forEach(s => {
+        if (!map[s.senderName]) map[s.senderName] = { phone: s.senderPhone, count: 0, total: 0, paid: 0, due: 0 };
+        map[s.senderName].count++;
+        const p = Number(s.price || 0);
+        map[s.senderName].total += p;
+        if (s.paymentStatus === 'مدفوع مسبقاً') map[s.senderName].paid += p;
+        else map[s.senderName].due += p;
+      });
+      document.getElementById('merchantsBody').innerHTML = Object.entries(map).map(([name, m]) =>
+        '<tr><td><strong>' + name + '</strong></td><td>' + m.phone + '</td><td>' + m.count + '</td>' +
+        '<td><strong>' + m.total.toLocaleString() + ' SDG</strong></td>' +
+        '<td style="color:var(--success);">' + m.paid.toLocaleString() + '</td>' +
+        '<td style="color:var(--warning);">' + m.due.toLocaleString() + '</td>' +
+        '<td><a class="btn btn-whatsapp btn-sm" target="_blank" href="https://wa.me/249' + m.phone.replace(/\D/g, '').replace(/^0/, '') + '">💬</a></td></tr>'
+      ).join('');
+    }
+
+    function renderDrivers() {
+      document.getElementById('driversBody').innerHTML = db.drivers.map((d, i) => {
+        const all = db.shipments.filter(s => s.driverName === d.name);
+        const act = all.filter(s => !['delivered', 'cancelled'].includes(s.status));
+        return '<tr><td><strong>' + d.name + '</strong></td><td>' + d.phone + '</td><td>' + d.type + '</td>' +
+          '<td><span class="badge st-transit">' + act.length + ' نشطة</span></td><td>' + all.length + '</td>' +
+          '<td><button type="button" class="btn btn-danger btn-sm" onclick="delDriver(' + i + ')">حذف</button></td></tr>';
+      }).join('');
+    }
+
+    function addDriver() {
+      const name = (document.getElementById('drvName').value || '').trim();
+      const phone = (document.getElementById('drvPhone').value || '').trim();
+      const type = document.getElementById('drvType').value;
+      if (!name) return;
+      db.drivers.push({ name, phone, type });
+      document.getElementById('drvName').value = '';
+      document.getElementById('drvPhone').value = '';
+      saveDB();
+    }
+
+    function delDriver(i) { db.drivers.splice(i, 1); saveDB(); }
+
+    function renderExpenses() {
+      document.getElementById('expensesBody').innerHTML = db.expenses.map((e, i) =>
+        '<tr><td>' + e.date + '</td><td>' + e.desc + '</td>' +
+        '<td style="color:var(--danger); font-weight:700;">' + Number(e.amount).toLocaleString() + ' SDG</td>' +
+        '<td><button type="button" class="btn btn-danger btn-sm" onclick="delExp(' + i + ')">حذف</button></td></tr>'
+      ).join('');
+    }
+
+    function addExpense() {
+      const desc = (document.getElementById('expDesc').value || '').trim();
+      const amount = document.getElementById('expVal').value;
+      if (!desc || !amount) return;
+      db.expenses.unshift({ id: Date.now(), date: new Date().toISOString().split('T')[0], desc, amount: Number(amount) });
+      document.getElementById('expDesc').value = '';
+      document.getElementById('expVal').value = '';
+      saveDB();
+    }
+
+    function delExp(i) { db.expenses.splice(i, 1); saveDB(); }
+
+    function waMsg(id) {
+      const s = db.shipments.find(x => x.id === id);
+      if (!s) return;
+      const phone = '249' + s.receiverPhone.replace(/\D/g, '').replace(/^0/, '');
+      const text = 'مرحباً ' + s.receiverName + ' 👋\nتحديث شحنتك عبر *نشم كارغو (NASHM CARGO)* 📦:\n• البوليصة: *' + s.id + '*\n• الوجهة: ' + s.destinationState + '\n• الحالة: *' + STATUS_MAP[s.status].label + '*\n• الرسوم: ' + Number(s.price).toLocaleString() + ' SDG (' + s.paymentStatus + ')\n\nللاستفسار: 0966837771 | واتساب: 0962985364';
+      window.open('https://wa.me/' + phone + '?text=' + encodeURIComponent(text), '_blank');
+    }
+
+    function printSlip(id) {
+      const s = db.shipments.find(x => x.id === id);
+      if (!s) return;
+      const area = document.getElementById('printArea');
+      area.style.display = 'block';
+      area.innerHTML = '<div style="border:2px solid #000; padding:20px; max-width:700px; margin:auto;">' +
+        '<h2>NASHM CARGO | نشم كارغو</h2><p>بوليصة شحن رقم: <strong>' + s.id + '</strong> | التاريخ: ' + s.date + '</p><hr><br>' +
+        '<p><strong>المرسل (بورتسودان):</strong> ' + s.senderName + ' (' + s.senderPhone + ') — ' + s.pickupAddress + '</p><br>' +
+        '<p><strong>المستلم:</strong> ' + s.receiverName + ' (' + s.receiverPhone + ') — ' + s.destinationState + ' / ' + s.deliveryAddress + '</p><br>' +
+        '<p><strong>الشحنة:</strong> ' + s.cargoDesc + ' | <strong>الرسوم:</strong> ' + Number(s.price).toLocaleString() + ' SDG (' + s.paymentStatus + ')</p></div>';
+      window.print();
+      area.style.display = 'none';
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'nashm-cargo-backup.json';
+      a.click();
+    }
+
+    function importJSON(ev) {
+      const f = ev.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = e => { try { db = JSON.parse(e.target.result); saveDB(); alert('تم الاستيراد بنجاح'); } catch { alert('ملف غير صالح'); } };
+      r.readAsText(f);
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
