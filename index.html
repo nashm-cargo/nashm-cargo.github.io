@@ -231,6 +231,12 @@ function refresh() {
   dlvBox.hidden = !showDlv;
   dlvAddrWrap.hidden = !(showDlv && selected("dm") === "door");
 }
+function makeWaybill() {
+  var d = new Date();
+  var stamp = d.getFullYear() + ("0" + (d.getMonth() + 1)).slice(-2) + ("0" + d.getDate()).slice(-2);
+  var rand = Math.floor(1000 + Math.random() * 9000);
+  return "NASC-" + stamp + "-" + rand;
+}
 f.querySelectorAll('input[name="pm"], input[name="dm"]').forEach(function (r) {
   r.addEventListener("change", refresh);
 });
@@ -258,8 +264,10 @@ f.addEventListener("submit", function (e) {
   if (pm === "door" && !pa) { m.textContent = "أدخل عنوان الاستلام من موقعك."; return; }
   if (dm === "door" && !da) { m.textContent = "أدخل عنوان التسليم في باب المستلم."; return; }
 
+  var waybill = makeWaybill();
   var lines = [
     "طلب شحنة جديد - NASHM CARGO",
+    "رقم البوليصة: " + waybill,
     "اسم المرسل: " + name,
     "هاتف المرسل: " + phone,
     "اسم المستلم: " + rName,
@@ -273,7 +281,7 @@ f.addEventListener("submit", function (e) {
     "الشحنة: " + (f.d.value.trim() || "-")
   ].filter(Boolean);
 
-  m.textContent = "جارٍ فتح واتساب لإرسال الطلب...";
+  m.textContent = "رقم البوليصة: " + waybill + " — جارٍ فتح واتساب...";
   window.open("https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
 });
 </script>
