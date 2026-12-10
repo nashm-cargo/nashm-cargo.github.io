@@ -157,8 +157,8 @@ footer .logo{height:40px}
     <p><strong>نقطة الانطلاق:</strong> بورتسودان</p>
   </div>
   <form id="f" novalidate>
-    <div class="two"><label>الاسم<input name="n" autocomplete="name" required></label><label>رقم الهاتف<input name="p" type="tel" inputmode="tel" autocomplete="tel" required></label></div>
-    <div class="two"><label>مكان الاستلام<input name="a" placeholder="المدينة والحي" required></label><label>وجهة التسليم<input name="b" placeholder="الولاية والمدينة" required></label></div>
+    <div class="two"><label>اسم المرسل<input name="n" autocomplete="name" required></label><label>رقم هاتف المرسل<input name="p" type="tel" inputmode="tel" autocomplete="tel" required></label></div>
+<div class="two"><label>اسم المستلم<input name="rn" autocomplete="off" required></label><label>رقم المستلم<input name="rp" type="tel" inputmode="tel" autocomplete="tel" required></label></div>
     <label>وصف الشحنة<textarea name="d" placeholder="النوع، الحجم التقريبي، الوزن"></textarea></label>
     <button class="btn" type="submit">أرسل الطلب عبر واتساب</button>
     <p id="msg" role="status"></p>
@@ -172,18 +172,21 @@ footer .logo{height:40px}
 </div></footer>
 
 <a class="wa" href="https://wa.me/249962985364" target="_blank" rel="noopener" aria-label="تواصل معنا عبر واتساب"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>تواصل عبر واتساب</a>
-
 <script>
 var WA_NUMBER = "249962985364";
 document.getElementById("f").addEventListener("submit", function (e) {
   e.preventDefault();
   var f = e.target, m = document.getElementById("msg");
-  if (!f.n.value.trim() || !f.p.value.trim() || !f.a.value.trim() || !f.b.value.trim()) {
-    m.textContent = "أكمل الاسم والهاتف ومكان الاستلام ووجهة التسليم."; return;
+  if (!f.n.value.trim() || !f.p.value.trim() || !f.rn.value.trim() || !f.rp.value.trim()) {
+    m.textContent = "أكمل اسم المرسل والهاتف، واسم المستلم ورقمه.";
+    return;
   }
-  var t = "طلب شحنة جديد - NASHM CARGO\nالاسم: " + f.n.value.trim() + "\nالهاتف: " + f.p.value.trim() +
-    "\nمكان الاستلام: " + f.a.value.trim() + "\nوجهة التسليم: " + f.b.value.trim() +
-    "\nالشحنة: " + (f.d.value.trim() || "-");
+  var t = "طلب شحنة جديد - NASHM CARGO\n" +
+    "اسم المرسل: " + f.n.value.trim() + "\n" +
+    "هاتف المرسل: " + f.p.value.trim() + "\n" +
+    "اسم المستلم: " + f.rn.value.trim() + "\n" +
+    "رقم المستلم: " + f.rp.value.trim() + "\n" +
+    "الشحنة: " + (f.d.value.trim() || "-");
   m.textContent = "جارٍ فتح واتساب لإرسال الطلب...";
   window.open("https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(t), "_blank", "noopener");
 });
