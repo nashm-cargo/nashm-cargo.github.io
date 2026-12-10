@@ -159,6 +159,41 @@ footer .logo{height:40px}
   <form id="f" novalidate>
     <div class="two"><label>اسم المرسل<input name="n" autocomplete="name" required></label><label>رقم هاتف المرسل<input name="p" type="tel" inputmode="tel" autocomplete="tel" required></label></div>
 <div class="two"><label>اسم المستلم<input name="rn" autocomplete="off" required></label><label>رقم المستلم<input name="rp" type="tel" inputmode="tel" autocomplete="tel" required></label></div>
+    <div class="fixed"><strong>نقطة الاستلام:</strong> بورتسودان</div>
+<fieldset>
+  <legend>طريقة الاستلام</legend>
+  <label class="radio"><input type="radio" name="pm" value="port" checked> الاستلام من نقطتنا في بورتسودان (الافتراضي)</label>
+  <label class="radio"><input type="radio" name="pm" value="door"> استلام مباشر من مكاني</label>
+</fieldset>
+<label id="pickupWrap" hidden>عنوان الاستلام من موقعك
+  <input name="pa" placeholder="المدينة والحي وأقرب معلم">
+</label>
+<label>مدينة التسليم
+  <input name="city" list="cities" placeholder="اكتب المدينة أو اخترها من القائمة" autocomplete="off" required>
+  <datalist id="cities">
+    <option value="الخرطوم"></option>
+    <option value="أم درمان"></option>
+    <option value="بحري"></option>
+    <option value="ود مدني"></option>
+    <option value="كسلا"></option>
+    <option value="القضارف"></option>
+    <option value="بورتسودان"></option>
+    <option value="عطبرة"></option>
+    <option value="كوستي"></option>
+    <option value="الأبيض"></option>
+    <option value="نيالا"></option>
+    <option value="الفاشر"></option>
+    <option value="الدمازين"></option>
+  </datalist>
+</label>
+<fieldset id="dlvBox" hidden>
+  <legend>طريقة التسليم</legend>
+  <label class="radio"><input type="radio" name="dm" value="point" checked> التسليم عبر نقطتنا في المدينة (الافتراضي)</label>
+  <label class="radio"><input type="radio" name="dm" value="door"> التسليم المباشر إلى باب المستلم</label>
+</fieldset>
+<label id="dlvAddrWrap" hidden>عنوان التسليم في باب المستلم
+  <input name="da" placeholder="الحي وأقرب معلم ورقم المنزل إن وُجد">
+</label>
     <label>وصف الشحنة<textarea name="d" placeholder="النوع، الحجم التقريبي، الوزن"></textarea></label>
     <button class="btn" type="submit">أرسل الطلب عبر واتساب</button>
     <p id="msg" role="status"></p>
@@ -174,21 +209,72 @@ footer .logo{height:40px}
 <a class="wa" href="https://wa.me/249962985364" target="_blank" rel="noopener" aria-label="تواصل معنا عبر واتساب"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>تواصل عبر واتساب</a>
 <script>
 var WA_NUMBER = "249962985364";
-document.getElementById("f").addEventListener("submit", function (e) {
+var f = document.getElementById("f");
+var m = document.getElementById("msg");
+var pickupWrap = document.getElementById("pickupWrap");
+var dlvBox = document.getElementById("dlvBox");
+var dlvAddrWrap = document.getElementById("dlvAddrWrap");
+
+function norm(s) {
+  return (s || "").trim().replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
+}
+function isDoorCity() {
+  return /خرطوم|درمان|بحري/.test(norm(f.city.value));
+}
+function selected(name) {
+  var el = f.querySelector('input[name="' + name + '"]:checked');
+  return el ? el.value : "";
+}
+function refresh() {
+  pickupWrap.hidden = selected("pm") !== "door";
+  var showDlv = isDoorCity();
+  dlvBox.hidden = !showDlv;
+  dlvAddrWrap.hidden = !(showDlv && selected("dm") === "door");
+}
+f.querySelectorAll('input[name="pm"], input[name="dm"]').forEach(function (r) {
+  r.addEventListener("change", refresh);
+});
+f.city.addEventListener("input", refresh);
+f.city.addEventListener("change", refresh);
+refresh();
+
+f.addEventListener("submit", function (e) {
   e.preventDefault();
-  var f = e.target, m = document.getElementById("msg");
-  if (!f.n.value.trim() || !f.p.value.trim() || !f.rn.value.trim() || !f.rp.value.trim()) {
-    m.textContent = "أكمل اسم المرسل والهاتف، واسم المستلم ورقمه.";
+  m.textContent = "";
+  var name = f.n.value.trim();
+  var phone = f.p.value.trim();
+  var rName = f.rn.value.trim();
+  var rPhone = f.rp.value.trim();
+  var city = f.city.value.trim();
+  var pm = selected("pm");
+  var pa = f.pa.value.trim();
+  var dm = isDoorCity() ? selected("dm") : "";
+  var da = f.da.value.trim();
+
+  if (!name || !phone || !rName || !rPhone || !city) {
+    m.textContent = "أكمل اسم المرسل والهاتف، واسم المستلم ورقمه، ومدينة التسليم.";
     return;
   }
-  var t = "طلب شحنة جديد - NASHM CARGO\n" +
-    "اسم المرسل: " + f.n.value.trim() + "\n" +
-    "هاتف المرسل: " + f.p.value.trim() + "\n" +
-    "اسم المستلم: " + f.rn.value.trim() + "\n" +
-    "رقم المستلم: " + f.rp.value.trim() + "\n" +
-    "الشحنة: " + (f.d.value.trim() || "-");
+  if (pm === "door" && !pa) { m.textContent = "أدخل عنوان الاستلام من موقعك."; return; }
+  if (dm === "door" && !da) { m.textContent = "أدخل عنوان التسليم في باب المستلم."; return; }
+
+  var lines = [
+    "طلب شحنة جديد - NASHM CARGO",
+    "اسم المرسل: " + name,
+    "هاتف المرسل: " + phone,
+    "اسم المستلم: " + rName,
+    "رقم المستلم: " + rPhone,
+    "نقطة الاستلام: بورتسودان",
+    "طريقة الاستلام: " + (pm === "door" ? "استلام مباشر من موقع العميل" : "من نقطة بورتسودان"),
+    pm === "door" ? "عنوان الاستلام: " + pa : null,
+    "مدينة التسليم: " + city,
+    dm ? "طريقة التسليم: " + (dm === "door" ? "تسليم مباشر لباب المستلم" : "عبر نقطة الشركة في المدينة") : null,
+    dm === "door" ? "عنوان التسليم: " + da : null,
+    "الشحنة: " + (f.d.value.trim() || "-")
+  ].filter(Boolean);
+
   m.textContent = "جارٍ فتح واتساب لإرسال الطلب...";
-  window.open("https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(t), "_blank", "noopener");
+  window.open("https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
 });
 </script>
 </body>
