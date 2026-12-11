@@ -207,8 +207,9 @@ footer .logo{height:40px}
 </div></footer>
 
 <a class="wa" href="https://wa.me/249962985364" target="_blank" rel="noopener" aria-label="تواصل معنا عبر واتساب"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>تواصل عبر واتساب</a>
-<script>
+  <script>
 var WA_NUMBER = "249962985364";
+var SHEET_URL = "https://script.google.com/macros/s/AKfycbx6n7jAQ0cPKxyoMZ1T2Hu7YjvjfA1MumbBPRrQkjw7_94cW5wqFcdKNi0cbmxLbG0/exec";
 var f = document.getElementById("f");
 var m = document.getElementById("msg");
 var pickupWrap = document.getElementById("pickupWrap");
@@ -225,17 +226,23 @@ function selected(name) {
   var el = f.querySelector('input[name="' + name + '"]:checked');
   return el ? el.value : "";
 }
+function pad(n, len) {
+  var s = String(n);
+  while (s.length < len) s = "0" + s;
+  return s;
+}
+function makeWaybill() {
+  var d = new Date();
+  var date = d.getFullYear() + pad(d.getMonth() + 1, 2) + pad(d.getDate(), 2);
+  var time = pad(d.getHours(), 2) + pad(d.getMinutes(), 2) + pad(d.getSeconds(), 2);
+  var rand = pad(Math.floor(Math.random() * 10000), 4);
+  return "NASC-" + date + "-" + time + "-" + rand;
+}
 function refresh() {
   pickupWrap.hidden = selected("pm") !== "door";
   var showDlv = isDoorCity();
   dlvBox.hidden = !showDlv;
   dlvAddrWrap.hidden = !(showDlv && selected("dm") === "door");
-}
-function makeWaybill() {
-  var d = new Date();
-  var stamp = d.getFullYear() + ("0" + (d.getMonth() + 1)).slice(-2) + ("0" + d.getDate()).slice(-2);
-  var rand = Math.floor(1000 + Math.random() * 9000);
-  return "NASC-" + stamp + "-" + rand;
 }
 f.querySelectorAll('input[name="pm"], input[name="dm"]').forEach(function (r) {
   r.addEventListener("change", refresh);
@@ -247,41 +254,51 @@ refresh();
 f.addEventListener("submit", function (e) {
   e.preventDefault();
   m.textContent = "";
-  var name = f.n.value.trim();
-  var phone = f.p.value.trim();
-  var rName = f.rn.value.trim();
-  var rPhone = f.rp.value.trim();
-  var city = f.city.value.trim();
-  var pm = selected("pm");
-  var pa = f.pa.value.trim();
-  var dm = isDoorCity() ? selected("dm") : "";
-  var da = f.da.value.trim();
+  var data = {
+    n: f.n.value.trim(),
+    p: f.p.value.trim(),
+    rn: f.rn.value.trim(),
+    rp: f.rp.value.trim(),
+    city: f.city.value.trim(),
+    pm: selected("pm"),
+    pa: f.pa.value.trim(),
+    dm: isDoorCity() ? selected("dm") : "",
+    da: f.da.value.trim(),
+    d: f.d.value.trim()
+  };
 
-  if (!name || !phone || !rName || !rPhone || !city) {
+  if (!data.n || !data.p || !data.rn || !data.rp || !data.city) {
     m.textContent = "أكمل اسم المرسل والهاتف، واسم المستلم ورقمه، ومدينة التسليم.";
     return;
   }
-  if (pm === "door" && !pa) { m.textContent = "أدخل عنوان الاستلام من موقعك."; return; }
-  if (dm === "door" && !da) { m.textContent = "أدخل عنوان التسليم في باب المستلم."; return; }
+  if (data.pm === "door" && !data.pa) { m.textContent = "أدخل عنوان الاستلام من موقعك."; return; }
+  if (data.dm === "door" && !data.da) { m.textContent = "أدخل عنوان التسليم في باب المستلم."; return; }
 
-  var waybill = makeWaybill();
+  data.wb = makeWaybill();
+  m.textContent = "رقم البوليصة: " + data.wb + " — جارٍ تسجيل الطلب...";
+
+  fetch(SHEET_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(data)
+  }).catch(function () {});
+
   var lines = [
     "طلب شحنة جديد - NASHM CARGO",
-    "رقم البوليصة: " + waybill,
-    "اسم المرسل: " + name,
-    "هاتف المرسل: " + phone,
-    "اسم المستلم: " + rName,
-    "رقم المستلم: " + rPhone,
+    "رقم البوليصة: " + data.wb,
+    "اسم المرسل: " + data.n,
+    "هاتف المرسل: " + data.p,
+    "اسم المستلم: " + data.rn,
+    "رقم المستلم: " + data.rp,
     "نقطة الاستلام: بورتسودان",
-    "طريقة الاستلام: " + (pm === "door" ? "استلام مباشر من موقع العميل" : "من نقطة بورتسودان"),
-    pm === "door" ? "عنوان الاستلام: " + pa : null,
-    "مدينة التسليم: " + city,
-    dm ? "طريقة التسليم: " + (dm === "door" ? "تسليم مباشر لباب المستلم" : "عبر نقطة الشركة في المدينة") : null,
-    dm === "door" ? "عنوان التسليم: " + da : null,
-    "الشحنة: " + (f.d.value.trim() || "-")
+    "طريقة الاستلام: " + (data.pm === "door" ? "استلام مباشر من موقع العميل" : "من نقطة بورتسودان"),
+    data.pm === "door" ? "عنوان الاستلام: " + data.pa : null,
+    "مدينة التسليم: " + data.city,
+    data.dm ? "طريقة التسليم: " + (data.dm === "door" ? "تسليم مباشر لباب المستلم" : "عبر نقطة الشركة في المدينة") : null,
+    data.dm === "door" ? "عنوان التسليم: " + data.da : null,
+    "الشحنة: " + (data.d || "-")
   ].filter(Boolean);
 
-  m.textContent = "رقم البوليصة: " + waybill + " — جارٍ فتح واتساب...";
   window.open("https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
 });
 </script>
