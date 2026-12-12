@@ -89,11 +89,13 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
   ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 let shipments = [];
-
+function phoneToEmail(input) {
+  const v = input.trim().replace(/\s+/g, "");
+  if (v.includes("@")) return v;
+  return `${v}@nashm.local`;
+}
 /* ====== تسجيل الدخول ====== */
-function phoneToEmail(phone) {
-  const clean = phone.trim().replace(/\s+/g, "");
-  return `${clean}@nashm.local`;
+
 }
 
 $("loginBtn").onclick = async () => {
