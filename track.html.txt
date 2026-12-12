@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تتبع الشحنة | NASHM CARGO</title>
+<style>
+  body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:#EEF2F5;color:#0E2F4C;margin:0;padding:20px;line-height:1.8}
+  .box{max-width:480px;margin:30px auto;background:#fff;border-radius:10px;padding:24px;border:1px solid #CBD6DF}
+  input{width:100%;padding:12px;font-size:16px;border:1px solid #CBD6DF;border-radius:8px;box-sizing:border-box}
+  button{width:100%;margin-top:12px;padding:12px;background:#E96F2A;color:#0E2F4C;font-weight:800;border:0;border-radius:8px;font-size:16px;cursor:pointer}
+  .result{margin-top:20px;padding:16px;background:#f7f9fb;border-radius:8px;display:none}
+  .status{font-size:18px;font-weight:800;color:#0E2F4C}
+  .muted{color:#4D6377;font-size:15px}
+</style>
+</head>
+<body>
+<div class="box">
+  <h2>تتبع الشحنة</h2>
+  <p class="muted">أدخل رقم البوليصة لمعرفة حالة شحنتك.</p>
+  <input id="wb" placeholder="NASC-YYYYMMDD-HHMMSS-XXXX" dir="ltr">
+  <button id="go">بحث</button>
+  <div class="result" id="res">
+    <div class="status" id="st"></div>
+    <p class="muted" id="et"></p>
+    <p class="muted" id="op"></p>
+  </div>
+  <p class="muted" id="msg"></p>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// ضع قيم firebaseConfig من Firebase هنا بين علامتي التنصيص
+const firebaseConfig = {
+  apiKey: " AIzaSyCLHsgv9BVE7HJ1MAV0eii8xhhk5mFuoy0",
+  authDomain: " nashmcargo.firebaseapp.com",
+  projectId: "nashm-cargo",
+  storageBucket: "nashm-cargo.firebasestorage.app",
+  messagingSenderId: "559242449772",
+  appId: "559242449772:web:f2e7eb1cc82622d6b45949"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+document.getElementById("go").addEventListener("click", async () => {
+  const wb = document.getElementById("wb").value.trim();
+  const msg = document.getElementById("msg");
+  const res = document.getElementById("res");
+  res.style.display = "none";
+  msg.textContent = "";
+  if (!wb) { msg.textContent = "أدخل رقم البوليصة."; return; }
+  try {
+    const snap = await getDoc(doc(db, "shipments", wb));
+    if (!snap.exists() || snap.data().approved !== true) {
+      msg.textContent = "لم نجد شحنة بهذا الرقم.";
+      return;
+    }
+    const d = snap.data();
+    document.getElementById("st").textContent = "الحالة: " + (d.status || "-");
+    document.getElementById("et").textContent = d.estimated_time ? "الوقت التقريبي: " + d.estimated_time : "";
+    document.getElementById("op").textContent = d.office_phone ? "هاتف المكتب: " + d.office_phone : "";
+    res.style.display = "block";
+  } catch (e) {
+    msg.textContent = "تعذر الاستعلام، حاول مرة أخرى.";
+  }
+});
+</script>
+</body>
+</html>
