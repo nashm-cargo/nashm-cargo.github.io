@@ -89,13 +89,12 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
   ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 let shipments = [];
+
+/* ====== تسجيل الدخول ====== */
 function phoneToEmail(input) {
   const v = input.trim().replace(/\s+/g, "");
   if (v.includes("@")) return v;
   return `${v}@nashm.local`;
-}
-/* ====== تسجيل الدخول ====== */
-
 }
 
 $("loginBtn").onclick = async () => {
@@ -104,7 +103,7 @@ $("loginBtn").onclick = async () => {
     await signInWithEmailAndPassword(auth, phoneToEmail($("phone").value), $("password").value);
     $("password").value = "";
   } catch (e) {
-        $("loginErr").textContent = "خطأ: " + e.code + " | البريد المرسل: " + phoneToEmail($("phone").value);
+    $("loginErr").textContent = "خطأ: " + e.code + " | البريد المرسل: " + phoneToEmail($("phone").value);
   }
 };
 
@@ -176,10 +175,9 @@ document.addEventListener("click", async e => {
   if (!btn) return;
   const card = btn.closest(".card");
   if (!card) return;
-  const id = card.dataset.id;
-  const ref = doc(db, COLLECTION, id);
+  const ref = doc(db, COLLECTION, card.dataset.id);
 
-  let data = {
+  const data = {
     status: card.querySelector(".f-status").value,
     estimated_time: card.querySelector(".f-time").value.trim(),
     office_phone: card.querySelector(".f-office").value.trim(),
