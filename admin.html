@@ -102,7 +102,7 @@ $("loginBtn").onclick = async () => {
     await signInWithEmailAndPassword(auth, phoneToEmail($("phone").value), $("password").value);
     $("password").value = "";
   } catch (e) {
-    $("loginErr").textContent = "بيانات الدخول غير صحيحة";
+        $("loginErr").textContent = "خطأ: " + e.code + " | البريد المرسل: " + phoneToEmail($("phone").value);
   }
 };
 
