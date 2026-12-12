@@ -3,51 +3,103 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>لوحة تحكم NASHM CARGO</title>
+<title>لوحة إدارة NASHM CARGO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-  body{font-family:system-ui,Tahoma,sans-serif;margin:0;background:#f4f5f7;color:#222}
-  header{background:#1d3557;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}
-  button{cursor:pointer;border:0;border-radius:6px;padding:8px 14px;background:#1d3557;color:#fff;font-size:15px}
-  button.ok{background:#2a9d8f}
-  button.warn{background:#e76f51}
-  button.out{background:#8d99ae}
-  input,select{padding:8px;border:1px solid #ccc;border-radius:6px;width:100%;box-sizing:border-box;font-size:15px}
-  .box{background:#fff;border-radius:10px;padding:16px;margin:12px auto;max-width:900px;box-shadow:0 1px 3px #0001}
-  .card{border:1px solid #e3e3e3;border-radius:8px;padding:12px;margin-bottom:10px;background:#fafafa}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-  .row > *{flex:1;min-width:140px}
-  .muted{color:#666;font-size:14px}
-  .err{color:#c00}
-  .badge{display:inline-block;background:#e9ecef;border-radius:12px;padding:2px 10px;font-size:13px}
-  @media(max-width:600px){.grid{grid-template-columns:1fr}}
+  :root{
+    --navy:#0f2b4c;
+    --navy-2:#1a3a5f;
+    --orange:#ea6f2e;
+    --bg:#eef2f6;
+    --card:#ffffff;
+    --border:#d5dee8;
+    --muted:#5b6b7f;
+    --ok:#2a9d8f;
+    --danger:#c2412d;
+  }
+  *{box-sizing:border-box}
+  body{font-family:'Cairo',system-ui,Tahoma,sans-serif;margin:0;background:var(--bg);color:var(--navy);line-height:1.6}
+
+  header{background:var(--navy);color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid var(--orange);position:sticky;top:0;z-index:10}
+  .brand{font-weight:800;font-size:20px;letter-spacing:.5px}
+  .brand span{color:var(--orange)}
+
+  button{font-family:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 18px;font-size:15px;font-weight:700;transition:.15s;color:#fff;background:var(--navy-2)}
+  button:hover{opacity:.9}
+  button.primary{background:var(--orange);color:var(--navy)}
+  button.ok{background:var(--ok);color:#fff}
+  button.warn{background:var(--danger);color:#fff}
+  button.ghost{background:transparent;border:1.5px solid #fff5;color:#fff}
+
+  input,select{font-family:inherit;padding:11px 14px;border:1.5px solid var(--border);border-radius:10px;width:100%;font-size:15px;background:#fff;color:var(--navy);outline:none}
+  input:focus,select:focus{border-color:var(--orange)}
+  label{display:block;font-weight:700;color:var(--navy);margin-bottom:6px;font-size:14px}
+
+  .box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px;margin:18px auto;max-width:960px;box-shadow:0 2px 8px rgba(15,43,76,.05)}
+  .section-title{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:18px;font-weight:800;color:var(--navy)}
+  .section-title::before{content:"";width:28px;height:4px;border-radius:4px;background:var(--orange)}
+
+  .card{border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px;background:#fff;position:relative;overflow:hidden}
+  .card::before{content:"";position:absolute;right:16px;top:0;width:40px;height:4px;background:var(--orange);border-radius:0 0 4px 4px}
+  .card-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:6px}
+  .waybill{font-weight:800;font-size:16px;color:var(--navy);direction:ltr}
+  .badge{display:inline-block;background:var(--navy);color:#fff;border-radius:20px;padding:4px 12px;font-size:13px;font-weight:700}
+  .badge.pending{background:var(--orange)}
+  .muted{color:var(--muted);font-size:14px}
+  .eta{margin-top:8px;padding:8px 12px;background:#fff4ec;border-radius:10px;color:var(--navy);font-size:14px;font-weight:600;border-right:3px solid var(--orange)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .row > *{flex:1;min-width:150px}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .actions button{flex:1;min-width:110px}
+
+  .err{color:var(--danger);font-weight:700;margin-top:10px}
+  #appMsg{margin-top:12px;font-weight:600;color:var(--muted)}
+
+  .login-wrap{min-height:calc(100vh - 80px);display:flex;align-items:center;justify-content:center;padding:20px}
+  .login{width:100%;max-width:420px;background:#fff;border-radius:18px;padding:30px 24px;box-shadow:0 10px 30px rgba(15,43,76,.12);border-top:5px solid var(--orange)}
+  .login h2{margin:0 0 6px;color:var(--navy);font-size:22px;font-weight:800}
+  .login p.sub{margin:0 0 20px;color:var(--muted);font-size:14px}
+  .login .stack{display:grid;gap:12px}
+  .login button{width:100%;margin-top:6px;padding:13px;font-size:16px}
+
+  @media(max-width:600px){.row{flex-direction:column}}
 </style>
 </head>
 <body>
 
 <header>
-  <strong>NASHM CARGO - لوحة التحكم</strong>
-  <button id="logoutBtn" class="out" hidden>خروج</button>
+  <div class="brand">NASHM <span>CARGO</span></div>
+  <button id="logoutBtn" class="ghost" hidden>خروج</button>
 </header>
 
-<section id="loginBox" class="box">
-  <h3>تسجيل دخول الموظفين</h3>
-  <div class="grid">
-    <input id="phone" placeholder="الرقم أو البريد الإلكتروني" autocomplete="username">
-    <input id="password" type="password" placeholder="كلمة المرور" autocomplete="current-password">
+<section id="loginBox" class="login-wrap">
+  <div class="login">
+    <h2>تسجيل دخول الموظفين</h2>
+    <p class="sub">أدخل رقم الهاتف أو البريد الإلكتروني وكلمة المرور</p>
+    <div class="stack">
+      <div>
+        <label for="phone">الرقم أو البريد الإلكتروني</label>
+        <input id="phone" autocomplete="username">
+      </div>
+      <div>
+        <label for="password">كلمة المرور</label>
+        <input id="password" type="password" autocomplete="current-password">
+      </div>
+    </div>
+    <button id="loginBtn" class="primary">دخول</button>
+    <p id="loginErr" class="err"></p>
   </div>
-  <p><button id="loginBtn">دخول</button></p>
-  <p id="loginErr" class="err"></p>
 </section>
 
 <section id="app" class="box" hidden>
-  <h3>الطلبات بانتظار المراجعة</h3>
+  <div class="section-title">الطلبات بانتظار المراجعة</div>
   <div id="pending"></div>
 
-  <h3>كل الشحنات</h3>
+  <div class="section-title" style="margin-top:24px">كل الشحنات</div>
   <input id="search" placeholder="ابحث برقم البوليصة">
-  <div id="all" style="margin-top:10px"></div>
-  <p id="appMsg" class="muted"></p>
+  <div id="all" style="margin-top:14px"></div>
+  <p id="appMsg"></p>
 </section>
 
 <script type="module">
@@ -69,15 +121,40 @@ const firebaseConfig = {
   appId: "1:559242449772:web:f2e7eb1cc82622d6b45949"
 };
 const COLLECTION = "shipments";
+
 const STATUSES = [
   "بانتظار المراجعة",
   "تمت الموافقة",
   "وصلت المكتب - تم الاستلام",
   "في طريق الشحن",
   "وصلت مكتب الولاية",
+  "في التوصيل المباشر",
   "تم التسليم",
   "مرفوضة/ملغاة"
 ];
+
+/* ====== قواعد المدن ====== */
+const CITY_GROUPS = {
+  "بورتسودان": 1,
+  "الخرطوم": 2, "أم درمان": 2, "بحري": 2, "كسلا": 2,
+  "الحصاحيصا": 2, "المناقل": 2, "الكاملين": 2, "مدني": 2,
+  "عطبرة": 3, "شندي": 3, "الدامر": 3, "كوستي": 3, "الدويم": 3,
+  "الفاو": 4, "سنار": 4, "الأبيض": 4
+};
+const TIMES = {
+  1: "الإرسال 6:00 صباحاً من اليوم التالي",
+  2: "الوصول لمكتب الولاية 8:00 مساءً في يوم الوصول",
+  3: "الوصول للمدينة 6:00 مساءً",
+  4: "الوصول للمدينة 10:00 مساءً"
+};
+const DIRECT_CITIES = ["الخرطوم", "بحري", "أم درمان"];
+
+function estimateText(city, directRequested) {
+  if (directRequested && DIRECT_CITIES.includes(city)) {
+    return "التوصيل المباشر 11:00 صباحاً من اليوم التالي للوصول";
+  }
+  return TIMES[CITY_GROUPS[city]] || "";
+}
 
 /* ====== التهيئة ====== */
 const app = initializeApp(firebaseConfig);
@@ -103,7 +180,7 @@ $("loginBtn").onclick = async () => {
     await signInWithEmailAndPassword(auth, phoneToEmail($("phone").value), $("password").value);
     $("password").value = "";
   } catch (e) {
-    $("loginErr").textContent = "خطأ: " + e.code + " | البريد المرسل: " + phoneToEmail($("phone").value);
+    $("loginErr").textContent = "بيانات الدخول غير صحيحة";
   }
 };
 
@@ -134,7 +211,7 @@ async function loadShipments() {
 /* ====== العرض ====== */
 function render() {
   const q = $("search").value.trim();
-  const pending = shipments.filter(s => s.status === "بانتظار المراجعة" || s.approved === false);
+  const pending = shipments.filter(s => s.status === "بانتظار المراجعة");
   $("pending").innerHTML = pending.length
     ? pending.map(cardHtml).join("")
     : '<p class="muted">لا توجد طلبات بانتظار المراجعة.</p>';
@@ -144,24 +221,33 @@ function render() {
 }
 
 function cardHtml(s) {
-  const statusOptions = STATUSES.map(st =>
-    `<option ${st === s.status ? "selected" : ""}>${esc(st)}</option>`).join("");
+  const canDirect = DIRECT_CITIES.includes(s.destination_city);
+  const options = STATUSES
+    .filter(st => st !== "في التوصيل المباشر" || canDirect)
+    .map(st => `<option ${st === s.status ? "selected" : ""}>${esc(st)}</option>`)
+    .join("");
+  const eta = estimateText(s.destination_city, s.direct_delivery === true);
+  const isPending = s.status === "بانتظار المراجعة";
+
   return `
-  <div class="card" data-id="${esc(s.id)}">
-    <div><strong>${esc(s.waybill_no)}</strong> <span class="badge">${esc(s.status)}</span></div>
-    <div class="muted">
+  <div class="card" data-id="${esc(s.id)}" data-city="${esc(s.destination_city)}" data-direct="${s.direct_delivery === true}">
+    <div class="card-head">
+      <span class="waybill">${esc(s.waybill_no)}</span>
+      <span class="badge ${isPending ? "pending" : ""}">${esc(s.status)}</span>
+    </div>
+    <div class="muted" style="margin-top:8px">
       المرسل: ${esc(s.sender_name)} (${esc(s.sender_phone)}) ·
       المستلم: ${esc(s.receiver_name)} (${esc(s.receiver_phone)}) ·
       الوجهة: ${esc(s.destination_city)}
     </div>
+    <div class="eta">الوقت التقريبي: ${esc(eta)}</div>
     <div class="row">
-      <select class="f-status">${statusOptions}</select>
-      <input class="f-time" placeholder="الوقت التقريبي" value="${esc(s.estimated_time)}">
-      <input class="f-office" placeholder="رقم مكتب الشحن" inputmode="tel" value="${esc(s.office_phone)}">
+      <div><label>الحالة</label><select class="f-status">${options}</select></div>
+      <div><label>رقم مكتب الشحن</label><input class="f-office" inputmode="tel" value="${esc(s.office_phone)}"></div>
     </div>
-    <div class="row">
+    <div class="actions">
       <button class="ok btn-save">حفظ</button>
-      ${s.approved !== true ? '<button class="ok btn-approve">موافقة</button>' : ""}
+      ${s.approved !== true ? '<button class="primary btn-approve">تأكيد الدفع</button>' : ""}
       ${s.approved !== true ? '<button class="warn btn-reject">رفض</button>' : ""}
     </div>
   </div>`;
@@ -175,19 +261,22 @@ document.addEventListener("click", async e => {
   if (!btn) return;
   const card = btn.closest(".card");
   if (!card) return;
+
   const ref = doc(db, COLLECTION, card.dataset.id);
+  const city = card.dataset.city;
+  const direct = card.dataset.direct === "true";
 
   const data = {
     status: card.querySelector(".f-status").value,
-    estimated_time: card.querySelector(".f-time").value.trim(),
     office_phone: card.querySelector(".f-office").value.trim(),
+    estimated_time: estimateText(city, direct),
     updated_at: serverTimestamp()
   };
 
   if (btn.classList.contains("btn-approve")) {
     data.approved = true;
     data.approved_at = serverTimestamp();
-    data.status = "تمت الموافقة";
+    if (data.status === "بانتظار المراجعة") data.status = "تمت الموافقة";
   }
   if (btn.classList.contains("btn-reject")) {
     data.approved = false;
@@ -205,6 +294,3 @@ document.addEventListener("click", async e => {
 </script>
 </body>
 </html>
-
-    
-    
