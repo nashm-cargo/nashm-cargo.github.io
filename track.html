@@ -1,72 +1,238 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>تتبع الشحنة | NASHM CARGO</title>
+<title>تتبع شحنتك - NASHM CARGO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-  body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:#EEF2F5;color:#0E2F4C;margin:0;padding:20px;line-height:1.8}
-  .box{max-width:480px;margin:30px auto;background:#fff;border-radius:10px;padding:24px;border:1px solid #CBD6DF}
-  input{width:100%;padding:12px;font-size:16px;border:1px solid #CBD6DF;border-radius:8px;box-sizing:border-box}
-  button{width:100%;margin-top:12px;padding:12px;background:#E96F2A;color:#0E2F4C;font-weight:800;border:0;border-radius:8px;font-size:16px;cursor:pointer}
-  .result{margin-top:20px;padding:16px;background:#f7f9fb;border-radius:8px;display:none}
-  .status{font-size:18px;font-weight:800;color:#0E2F4C}
-  .muted{color:#4D6377;font-size:15px}
+  :root{--navy:#0f2b4c;--navy-2:#1a3a5f;--orange:#ea6f2e;--bg:#eef2f6;--border:#d5dee8;--muted:#5b6b7f;--danger:#c2412d}
+  *{box-sizing:border-box}
+  body{font-family:'Cairo',system-ui,Tahoma,sans-serif;margin:0;background:var(--bg);color:var(--navy);line-height:1.6}
+  header{background:var(--navy);color:#fff;padding:16px 20px;border-bottom:4px solid var(--orange)}
+  .brand{font-weight:800;font-size:20px}
+  .brand span{color:var(--orange)}
+  .box{background:#fff;border:1px solid var(--border);border-radius:16px;padding:22px;margin:20px auto;max-width:640px;box-shadow:0 2px 8px rgba(15,43,76,.05)}
+  h1{font-size:22px;margin:0 0 6px;font-weight:800}
+  .sub{color:var(--muted);margin:0 0 18px;font-size:15px}
+  .search{display:flex;gap:10px}
+  input{flex:1;font-family:inherit;padding:12px 14px;border:1.5px solid var(--border);border-radius:10px;font-size:16px;direction:ltr;text-align:right}
+  input:focus{outline:none;border-color:var(--orange)}
+  button{font-family:inherit;cursor:pointer;border:0;border-radius:10px;padding:12px 20px;background:var(--orange);color:var(--navy);font-weight:800;font-size:16px}
+  button:disabled{opacity:.6}
+  .msg{margin-top:14px;font-weight:700;color:var(--danger)}
+  .result{margin-top:20px;border-top:1px solid var(--border);padding-top:18px}
+  .status{display:inline-block;background:var(--navy);color:#fff;border-radius:20px;padding:6px 16px;font-weight:800;margin-bottom:14px}
+
+  /* الخريطة */
+  .map{background:var(--navy);border-radius:16px;padding:10px 6px 6px;margin:6px 0 16px}
+  .map svg{width:100%;height:auto;display:block}
+  .map text{font-family:'Cairo',system-ui,sans-serif;fill:#EAF0F4}
+  .map .city{font-size:15px;font-weight:800}
+  .map .eta{font-size:13px;fill:#ffd2b8;font-weight:700}
+  .map .base{stroke:#ffffff26;stroke-width:9;fill:none;stroke-linecap:round}
+  .map .road{stroke:var(--orange);stroke-width:4;fill:none;stroke-linecap:round;stroke-dasharray:6 12;animation:flow 1.2s linear infinite}
+  @keyframes flow{to{stroke-dashoffset:-18}}
+  @media (prefers-reduced-motion:reduce){.map .road{animation:none}}
+  .mapnote{text-align:center;color:#dce6ee;font-size:14px;font-weight:700;margin:4px 0 2px}
+
+  .row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px dashed var(--border)}
+  .row:last-child{border-bottom:0}
+  .label{color:var(--muted);font-size:15px}
+  .value{font-weight:700;text-align:left}
+  .timeline{display:grid;gap:10px;margin:14px 0}
+  .tl{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:#f7f9fb}
+  .tl.done{background:#eaf6f3;border-color:#bfe3da}
+  .tl .k{font-weight:700}
+  .tl .v{font-weight:700;text-align:left;direction:ltr}
+  .note{color:var(--muted);font-size:14px;margin-top:14px}
 </style>
 </head>
 <body>
-<div class="box">
-  <h2>تتبع الشحنة</h2>
-  <p class="muted">أدخل رقم البوليصة لمعرفة حالة شحنتك.</p>
-  <input id="wb" placeholder="NASC-YYYYMMDD-HHMMSS-XXXX" dir="ltr">
-  <button id="go">بحث</button>
-  <div class="result" id="res">
-    <div class="status" id="st"></div>
-    <p class="muted" id="et"></p>
-    <p class="muted" id="op"></p>
+
+<header><div class="brand">NASHM <span>CARGO</span></div></header>
+
+<section class="box">
+  <h1>تتبع شحنتك</h1>
+  <p class="sub">أدخل رقم البوليصة لمعرفة حالة شحنتك وموعدها التقريبي.</p>
+  <div class="search">
+    <input id="waybill" placeholder="NASC-YYYYMMDD-HHMMSS-XXXX" autocomplete="off">
+    <button id="searchBtn">بحث</button>
   </div>
-  <p class="muted" id="msg"></p>
-</div>
+  <p id="msg" class="msg"></p>
+  <div id="result" class="result" hidden></div>
+</section>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-// ضع قيم firebaseConfig من Firebase هنا بين علامتي التنصيص
-const firebaseConfig = {
-  apiKey: " AIzaSyCLHsgv9BVE7HJ1MAV0eii8xhhk5mFuoy0",
-  authDomain: " nashmcargo.firebaseapp.com",
+const app = initializeApp({
+  apiKey: "AIzaSyCLHsgv9BVE7HJ1MAV0eii8xhhk5mFuoy0",
+  authDomain: "nashm-cargo.firebaseapp.com",
   projectId: "nashm-cargo",
   storageBucket: "nashm-cargo.firebasestorage.app",
   messagingSenderId: "559242449772",
-  appId: "559242449772:web:f2e7eb1cc82622d6b45949"
-};
-
-const app = initializeApp(firebaseConfig);
+  appId: "1:559242449772:web:f2e7eb1cc82622d6b45949"
+});
 const db = getFirestore(app);
 
-document.getElementById("go").addEventListener("click", async () => {
-  const wb = document.getElementById("wb").value.trim();
-  const msg = document.getElementById("msg");
-  const res = document.getElementById("res");
-  res.style.display = "none";
-  msg.textContent = "";
-  if (!wb) { msg.textContent = "أدخل رقم البوليصة."; return; }
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const ORDER = [
+  "وصلت المكتب - تم الاستلام",
+  "في طريق الشحن",
+  "وصلت مكتب الولاية",
+  "في التوصيل المباشر",
+  "تم التسليم"
+];
+
+function toDate(x) { return x?.toDate ? x.toDate() : (x ? new Date(x) : null); }
+function fmt(x) {
+  const d = toDate(x);
+  if (!d) return "";
+  return d.toLocaleString("ar", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+}
+function hm(x) {
+  const d = toDate(x);
+  return d ? d.toLocaleTimeString("ar", { hour: "2-digit", minute: "2-digit" }) : "";
+}
+
+/* ====== الخريطة والشاحنة ====== */
+// مسار ثابت: من بورتسودان (يسار) إلى مدينة الوجهة (يمين)
+const START = { x: 50, y: 165 };
+const END = { x: 550, y: 75 };
+const ROUTE_D = "M 50 165 C 170 20, 380 230, 550 75";
+
+let raf = null;
+let shownP = 0;
+let targetP = 0;
+
+function drawMap(s) {
+  const dest = esc(s.destination_city);
+  const endLines = [`<text class="city" x="${END.x}" y="${END.y - 34}" text-anchor="middle">${dest}</text>`];
+  if (s.arrival_at) endLines.push(`<text class="eta" x="${END.x}" y="${END.y - 16}" text-anchor="middle">الوصول المتوقع: ${hm(s.arrival_at)}</text>`);
+  if (s.direct_at) endLines.push(`<text class="eta" x="${END.x}" y="${END.y + 28}" text-anchor="middle">التوصيل للباب: ${hm(s.direct_at)}</text>`);
+
+  $("map").innerHTML = `
+    <svg viewBox="0 0 600 230" role="img" aria-label="مسار الشحنة">
+      <path class="base" d="${ROUTE_D}"/>
+      <path class="road" d="${ROUTE_D}"/>
+      <circle cx="${START.x}" cy="${START.y}" r="8" fill="#ea6f2e"/>
+      <circle cx="${END.x}" cy="${END.y}" r="8" fill="#ffffff"/>
+      <text class="city" x="${START.x}" y="${START.y + 30}" text-anchor="middle">بورتسودان</text>
+      ${endLines.join("")}
+      <g id="truck">
+        <rect x="-26" y="-16" width="30" height="22" rx="3" fill="#ffffff"/>
+        <path d="M6 -10 h10 l7 9 v9 h-17z" fill="#ea6f2e"/>
+        <rect x="-22" y="-12" width="22" height="4" fill="#ea6f2e" opacity=".9"/>
+        <circle cx="-14" cy="9" r="5" fill="#0f2b4c" stroke="#ffffff" stroke-width="2"/>
+        <circle cx="12" cy="9" r="5" fill="#0f2b4c" stroke="#ffffff" stroke-width="2"/>
+      </g>
+    </svg>`;
+}
+
+function place(p) {
+  const path = document.querySelector("#map .road");
+  const truck = document.getElementById("truck");
+  if (!path || !truck) return;
+  const L = path.getTotalLength();
+  const at = Math.min(Math.max(p, 0), 1) * L;
+  const pt = path.getPointAtLength(at);
+  const pt2 = path.getPointAtLength(Math.min(at + 2, L));
+  const ang = Math.atan2(pt2.y - pt.y, pt2.x - pt.x) * 180 / Math.PI;
+  truck.setAttribute("transform", `translate(${pt.x},${pt.y}) rotate(${ang})`);
+}
+
+// التقدم الفعلي حسب الوقت: صفر قبل بدء الشحن، ثم يتحرك حتى الوصول
+function progressOf(s, now) {
+  if (s.status === "تم التسليم") return 1;
+  const start = toDate(s.dispatch_at);
+  const end = toDate(s.direct_at) || toDate(s.arrival_at);
+  if (!start || !end) return 0;
+  if (now < start) return 0;
+  if (now >= end) return 1;
+  return (now - start) / (end - start);
+}
+
+function mapNote(s, now) {
+  const start = toDate(s.dispatch_at);
+  if (s.status === "تم التسليم") return "تم تسليم الشحنة ✔";
+  if (start && now < start) return `ستتحرك الشحنة الساعة 6:00 صباحاً (${fmt(s.dispatch_at)})`;
+  if (s.status === "وصلت مكتب الولاية" || s.status === "في التوصيل المباشر") return "الشحنة وصلت إلى " + esc(s.destination_city);
+  return "الشحنة في الطريق الآن";
+}
+
+let curShipment = null;
+function startMotion(s) {
+  if (raf) cancelAnimationFrame(raf);
+  curShipment = s;
+  shownP = progressOf(s, new Date());
+  place(shownP);
+  const tick = () => {
+    targetP = progressOf(curShipment, new Date());
+    shownP += (targetP - shownP) * 0.04; // حركة ناعمة نحو الموقع الفعلي
+    if (Math.abs(targetP - shownP) < 0.0005) shownP = targetP;
+    place(shownP);
+    $("mapNote").textContent = mapNote(curShipment, new Date());
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+}
+
+/* ====== عرض النتيجة ====== */
+function render(s) {
+  const cur = ORDER.indexOf(s.status);
+  const done = i => cur >= i;
+  const steps = [];
+  steps.push(`<div class="tl done"><span class="k">تم استلام الطلب</span><span class="v">${fmt(s.created_at) || "—"}</span></div>`);
+  if (s.dispatch_at) steps.push(`<div class="tl ${done(1) ? "done" : ""}"><span class="k">بدء الشحن</span><span class="v">${fmt(s.dispatch_at)}</span></div>`);
+  if (s.arrival_at) steps.push(`<div class="tl ${done(2) ? "done" : ""}"><span class="k">الوصول المتوقع إلى ${esc(s.destination_city)}</span><span class="v">${fmt(s.arrival_at)}</span></div>`);
+  if (s.direct_at) steps.push(`<div class="tl ${done(3) ? "done" : ""}"><span class="k">التوصيل المباشر المتوقع</span><span class="v">${fmt(s.direct_at)}</span></div>`);
+
+  $("result").innerHTML = `
+    <span class="status">${esc(s.status)}</span>
+    <div class="map" id="map"></div>
+    <p class="mapnote" id="mapNote"></p>
+    <div class="row"><span class="label">رقم البوليصة</span><span class="value">${esc(s.waybill_no)}</span></div>
+    <div class="row"><span class="label">مدينة الوجهة</span><span class="value">${esc(s.destination_city)}</span></div>
+    <div class="row"><span class="label">المستلم</span><span class="value">${esc(s.receiver_name)}</span></div>
+    ${s.office_phone ? `<div class="row"><span class="label">رقم مكتب الشحن</span><span class="value" dir="ltr">${esc(s.office_phone)}</span></div>` : ""}
+    <div class="timeline">${steps.join("")}</div>
+    <p class="note">المواعيد تقريبية وقد تتغير حسب ظروف الطريق. في حال وجود استفسار، تواصل معنا عبر واتساب.</p>`;
+  $("result").hidden = false;
+
+  drawMap(s);
+  startMotion(s);
+}
+
+/* ====== البحث ====== */
+async function track() {
+  const waybill = $("waybill").value.trim().toUpperCase();
+  $("msg").textContent = "";
+  $("result").hidden = true;
+  if (!waybill) { $("msg").textContent = "الرجاء إدخال رقم البوليصة."; return; }
+
+  $("searchBtn").disabled = true;
   try {
-    const snap = await getDoc(doc(db, "shipments", wb));
-    if (!snap.exists() || snap.data().approved !== true) {
-      msg.textContent = "لم نجد شحنة بهذا الرقم.";
+    const snap = await getDoc(doc(db, "shipments", waybill));
+    if (!snap.exists()) {
+      $("msg").textContent = "لم يتم العثور على شحنة بهذا الرقم، أو لم تُعتمد بعد.";
       return;
     }
-    const d = snap.data();
-    document.getElementById("st").textContent = "الحالة: " + (d.status || "-");
-    document.getElementById("et").textContent = d.estimated_time ? "الوقت التقريبي: " + d.estimated_time : "";
-    document.getElementById("op").textContent = d.office_phone ? "هاتف المكتب: " + d.office_phone : "";
-    res.style.display = "block";
+    render(snap.data());
   } catch (e) {
-    msg.textContent = "تعذر الاستعلام، حاول مرة أخرى.";
+    $("msg").textContent = "تعذر الاستعلام، حاول مرة أخرى. تأكد من رقم البوليصة.";
+  } finally {
+    $("searchBtn").disabled = false;
   }
-});
+}
+
+$("searchBtn").onclick = track;
+$("waybill").addEventListener("keydown", e => { if (e.key === "Enter") track(); });
 </script>
 </body>
 </html>
