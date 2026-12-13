@@ -55,6 +55,12 @@
   .search-row input{flex:1}
   .btn-delete{background:#fff;color:var(--danger);border:1.5px solid var(--danger)}
   .btn-delete:hover{background:#fdf1ef}
+  .dtcard{border:1px solid var(--border);border-radius:14px;padding:16px;background:#fff;margin-bottom:12px}
+  .dt-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+  .dt-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px dashed var(--border);font-size:15px}
+  .dt-row:last-child{border-bottom:0}
+  .dt-k{color:var(--muted);flex:0 0 40%}
+  .dt-v{font-weight:700;text-align:left;flex:1}
 
   .toolbar{display:grid;grid-template-columns:1fr 220px;gap:10px;margin-top:12px}
   @media(max-width:600px){.toolbar{grid-template-columns:1fr}}
@@ -460,6 +466,26 @@ function cardHtml(s) {
   </div>`;
 }
 
+/* ====== بطاقة بيانات البوليصة (للعرض فقط) ====== */
+function dataCardHtml(s) {
+  const d = createdDate(s);
+  const receivedAt = d
+    ? d.toLocaleString("ar", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })
+    : "—";
+  const field = (label, value) =>
+    `<div class="dt-row"><span class="dt-k">${label}</span><span class="dt-v">${value}</span></div>`;
+  return `
+  <div class="dtcard">
+    <div class="dt-head">
+      <span class="waybill">${esc(s.waybill_no)}</span>
+    </div>
+    ${field("اسم المرسل", esc(s.sender_name))}
+    ${field("اسم المستلم", esc(s.receiver_name))}
+    ${field("موعد استلام الشركة للشحنة", esc(receivedAt))}
+    ${field("مدينة التسليم", esc(s.destination_city))}
+  </div>`;
+}
+
 /* ====== القائمة المفتوحة من البطاقة ====== */
 function renderFocus(KEYS) {
   const box = $("focusBox");
@@ -469,7 +495,7 @@ function renderFocus(KEYS) {
     box.innerHTML = `
       <div class="section-title"><span class="t">نتائج البحث عن: ${esc(wbQuery)}</span><span class="count">${matches.length}</span></div>
       ${matches.length
-        ? matches.map(s => cardHtml(s)).join("")
+        ? matches.map(s => dataCardHtml(s)).join("")
         : '<p class="empty">لا توجد شحنة بهذا الرقم.</p>'}`;
     return;
   }
