@@ -7,13 +7,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root{--navy:#0f2b4c;--navy-2:#1a3a5f;--orange:#ea6f2e;--bg:#eef2f6;--border:#d5dee8;--muted:#5b6b7f;--ok:#2a9d8f;--danger:#c2412d}
+  :root{--navy:#0f2b4c;--navy-2:#1a3a5f;--orange:#ea6f2e;--bg:#eef2f6;--border:#d5dee8;--muted:#5b6b7f;--ok:#2a9d8f;--danger:#c2412d;--live:#22c55e}
   *{box-sizing:border-box}
   body{font-family:'Cairo',system-ui,Tahoma,sans-serif;margin:0;background:var(--bg);color:var(--navy);line-height:1.6}
   header{background:var(--navy);color:#fff;padding:14px 20px;border-bottom:4px solid var(--orange);display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:0;z-index:10;flex-wrap:wrap}
   .brand{font-weight:800;font-size:20px}
   .brand span{color:var(--orange)}
-  .hd-actions{display:flex;gap:8px}
+  .live-dot{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#cfe9dc}
+  .live-dot::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--live);box-shadow:0 0 0 0 #22c55e;animation:pulse 1.8s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 #22c55e88}70%{box-shadow:0 0 0 8px #22c55e00}100%{box-shadow:0 0 0 0 #22c55e00}}
+  .hd-actions{display:flex;gap:8px;align-items:center}
   button{font-family:inherit;cursor:pointer;border:0;border-radius:10px;padding:9px 16px;font-size:15px;font-weight:700;background:var(--navy-2);color:#fff}
   button:hover{opacity:.92}
   button:disabled{opacity:.6;cursor:default}
@@ -21,38 +24,52 @@
   button.ok{background:var(--ok)}
   button.warn{background:var(--danger)}
   button.ghost{background:transparent;border:1.5px solid #ffffff55;color:#fff}
-  input,select{font-family:inherit;padding:11px 14px;border:1.5px solid var(--border);border-radius:10px;width:100%;font-size:15px;background:#fff;color:var(--navy);outline:none}
+  button.chip{background:#fff;color:var(--navy);border:1.5px solid var(--border);padding:8px 14px}
+  button.chip.on{background:var(--orange);border-color:var(--orange)}
+  input,select{font-family:inherit;padding:10px 14px;border:1.5px solid var(--border);border-radius:10px;width:100%;font-size:15px;background:#fff;color:var(--navy);outline:none}
   input:focus,select:focus{border-color:var(--orange)}
   label{display:block;font-weight:700;color:var(--navy);margin-bottom:6px;font-size:14px}
 
-  .wrap{max-width:1000px;margin:0 auto;padding:6px 16px 40px}
+  .wrap{max-width:1100px;margin:0 auto;padding:6px 16px 40px}
   .box{background:#fff;border:1px solid var(--border);border-radius:16px;padding:20px;margin:16px 0;box-shadow:0 2px 8px rgba(15,43,76,.05)}
-  .section-title{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:18px;font-weight:800}
-  .section-title::before{content:"";width:28px;height:4px;border-radius:4px;background:var(--orange)}
+  .section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px;font-size:18px;font-weight:800;flex-wrap:wrap}
+  .section-title .t{display:flex;align-items:center;gap:10px}
+  .section-title .t::before{content:"";width:28px;height:4px;border-radius:4px;background:var(--orange)}
+  .count{background:var(--navy);color:#fff;border-radius:20px;padding:2px 12px;font-size:13px;font-weight:700}
 
-  /* إحصائيات الحالات */
-  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-  .stat{background:#fff;color:var(--navy);border:1.5px solid var(--border);border-radius:12px;padding:12px;text-align:right;display:flex;flex-direction:column;gap:2px}
-  .stat b{font-size:24px;font-weight:800;color:var(--navy)}
+  .dayhead{font-size:20px;font-weight:800;margin:0 0 4px}
+  .daysub{color:var(--muted);font-size:14px;margin:0 0 14px}
+  .days{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .days input[type=date]{width:auto;padding:8px 12px}
+
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+  .stat{background:#f7f9fb;border:1px solid var(--border);border-radius:12px;padding:12px;text-align:right;display:flex;flex-direction:column;gap:2px}
+  .stat b{font-size:24px;font-weight:800}
   .stat span{font-size:13px;color:var(--muted)}
-  .stat.on{border-color:var(--orange);box-shadow:0 0 0 2px #ea6f2e33}
+  .stat.total{background:var(--navy);border-color:var(--navy);color:#fff}
+  .stat.total span{color:#cfe0ee}
 
-  .toolbar{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .toolbar{display:grid;grid-template-columns:1fr 220px;gap:10px;margin-top:12px}
   @media(max-width:600px){.toolbar{grid-template-columns:1fr}}
 
   .card{border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px;background:#fff;position:relative;overflow:hidden}
   .card::before{content:"";position:absolute;right:16px;top:0;width:40px;height:4px;background:var(--orange);border-radius:0 0 4px 4px}
+  .card.store{border-color:#bfe3da;background:#fbfffd}
   .card-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:6px}
   .waybill{font-weight:800;font-size:16px;direction:ltr}
+  .tags{display:flex;gap:6px;flex-wrap:wrap}
   .badge{display:inline-block;background:var(--navy);color:#fff;border-radius:20px;padding:4px 12px;font-size:13px;font-weight:700}
   .badge.pending{background:var(--orange);color:var(--navy)}
+  .badge.store{background:var(--ok)}
+  .badge.time{background:#e8edf3;color:var(--navy)}
   .muted{color:var(--muted);font-size:14px}
   .eta{margin-top:8px;padding:8px 12px;background:#fff4ec;border-radius:10px;font-size:14px;font-weight:600;border-right:3px solid var(--orange)}
   .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
   .row > div{flex:1;min-width:150px}
   .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
   .actions button{flex:1;min-width:110px}
-  #appMsg{margin:8px 0 0;font-weight:700;color:var(--muted);min-height:1.4em}
+  #appMsg{margin:8px 0 0;font-weight:700;color:var(--muted);min-height:1.4em;font-size:14px}
+  .empty{color:var(--muted);padding:6px 0}
 </style>
 </head>
 <body>
@@ -60,43 +77,56 @@
 <header>
   <div class="brand">NASHM <span>CARGO</span></div>
   <div class="hd-actions">
-    <button id="refreshBtn" class="primary">تحديث</button>
+    <span class="live-dot" id="liveDot">مباشر</span>
     <button id="logoutBtn" class="ghost">خروج</button>
   </div>
 </header>
 
 <main class="wrap">
 
+  <!-- اختيار اليوم -->
   <section class="box">
-    <div class="section-title">حالات الشحن</div>
-    <div class="stats" id="stats"></div>
+    <div class="days">
+      <button class="chip" data-day="-1">أمس</button>
+      <button class="chip on" data-day="0">اليوم</button>
+      <button class="chip" data-day="1">غداً</button>
+      <input type="date" id="pickDate" aria-label="اختر تاريخاً">
+    </div>
+    <p class="dayhead" id="dayHead"></p>
+    <p class="daysub" id="daySub"></p>
+
+    <div class="stats" id="daySummary"></div>
   </section>
 
+  <!-- الطلبات بانتظار المراجعة (من كل الأيام) -->
   <section class="box">
-    <div class="section-title">بحث وتصفية</div>
+    <div class="section-title"><span class="t">الطلبات بانتظار المراجعة</span><span class="count" id="pendingCount">0</span></div>
+    <div id="pending"></div>
+  </section>
+
+  <!-- الطلبات المباشرة من المتاجر -->
+  <section class="box">
+    <div class="section-title"><span class="t">طلبات المتاجر (ستور) المجدولة لهذا اليوم</span><span class="count" id="storeCount">0</span></div>
+    <div id="storeList"></div>
+  </section>
+
+  <!-- شحنات اليوم المختار -->
+  <section class="box">
+    <div class="section-title"><span class="t">الشحنات المجدولة لهذا اليوم</span><span class="count" id="dayCount">0</span></div>
     <div class="toolbar">
       <input id="search" placeholder="ابحث برقم البوليصة" dir="ltr" autocomplete="off">
       <select id="statusFilter"></select>
     </div>
-    <p id="appMsg"></p>
+    <div id="dayList" style="margin-top:14px"></div>
   </section>
 
-  <section class="box">
-    <div class="section-title">الطلبات بانتظار المراجعة</div>
-    <div id="pending"></div>
-  </section>
-
-  <section class="box">
-    <div class="section-title">كل الشحنات</div>
-    <div id="all"></div>
-  </section>
-
+  <p id="appMsg"></p>
 </main>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, getDocs, doc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, onSnapshot, doc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app = initializeApp({
   apiKey: "AIzaSyCLHsgv9BVE7HJ1MAV0eii8xhhk5mFuoy0",
@@ -147,9 +177,114 @@ function estimateText(city, directRequested) {
   return TIMES[CITY_GROUPS[city]] || "";
 }
 
-let shipments = [];
+/* ====== التاريخ ====== */
+function dayKey(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+function addDays(n) {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return dayKey(d);
+}
+function createdDate(s) {
+  const t = s.created_at?.toDate?.() || s.updated_at?.toDate?.() || null;
+  return t;
+}
+function createdKey(s) {
+  const d = createdDate(s);
+  return d ? dayKey(d) : "";
+}
+// موعد الجدولة (يوم الإرسال): الشحن يبدأ 6:00 صباحاً من اليوم التالي لاستلام الطلب
+function schedKey(s) {
+  const d = createdDate(s);
+  if (!d) return "";
+  const n = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+  return dayKey(n);
+}
+function timeOf(s) {
+  const d = createdDate(s);
+  return d ? d.toLocaleTimeString("ar", { hour: "2-digit", minute: "2-digit" }) : "";
+}
+function prettyDay(key) {
+  const [y, m, d] = key.split("-").map(Number);
+  const date = new Date(y, m - 1, d);
+  return date.toLocaleDateString("ar", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+}
+function relLabel(key) {
+  if (key === addDays(0)) return "اليوم";
+  if (key === addDays(-1)) return "أمس";
+  if (key === addDays(1)) return "غداً";
+  return "";
+}
 
-/* ====== الحماية: لا يدخل إلا الموظف المسجل ====== */
+/* ====== الحالة ====== */
+let shipments = [];
+let selectedDay = addDays(0);
+
+function setMsg(t) { $("appMsg").textContent = t; }
+
+/* ====== المواعيد والتحويل التلقائي للحالات ====== */
+// ترتيب الحالات الذي لا يرجع للخلف
+const ORDER = [
+  "وصلت المكتب - تم الاستلام",
+  "في طريق الشحن",
+  "وصلت مكتب الولاية",
+  "في التوصيل المباشر",
+  "تم التسليم"
+];
+// ساعة الوصول لمدينة الوجهة، في يوم الإرسال، حسب المجموعة
+const ARRIVAL_AT = { 2: [20, 0], 3: [18, 0], 4: [22, 0] };
+
+function toDate(x) { return x?.toDate ? x.toDate() : (x ? new Date(x) : null); }
+
+// مواعيد الشحنة: الإرسال 6:00 صباحاً من اليوم التالي للاستلام، ثم الوصول حسب الوجهة
+function scheduleFields(s, direct) {
+  const base = createdDate(s) || new Date();
+  const y = base.getFullYear(), m = base.getMonth(), d = base.getDate();
+  const group = CITY_GROUPS[s.destination_city];
+  const out = { dispatch_at: new Date(y, m, d + 1, 6, 0) };
+  if (group && group !== 1 && ARRIVAL_AT[group]) {
+    const [h, mi] = ARRIVAL_AT[group];
+    out.arrival_at = new Date(y, m, d + 1, h, mi);
+  }
+  if (direct && DIRECT_CITIES.includes(s.destination_city) && out.arrival_at) {
+    out.direct_at = new Date(y, m, d + 2, 11, 0);
+  }
+  return out;
+}
+
+// الحالة المستحقة الآن، فقط إلى الأمام
+function desiredStatus(s, now) {
+  if (s.approved !== true) return null;
+  if (s.status === "تم التسليم" || s.status === "مرفوضة/ملغاة") return null;
+  const cur = ORDER.indexOf(s.status);
+  const passed = x => { const v = toDate(x); return !!v && v <= now; };
+  let target = ORDER[0];
+  if (passed(s.dispatch_at)) target = ORDER[1];
+  if (passed(s.arrival_at)) target = ORDER[2];
+  if (passed(s.direct_at)) target = ORDER[3];
+  return ORDER.indexOf(target) > cur ? target : null;
+}
+
+async function autoAdvance() {
+  const now = new Date();
+  for (const s of shipments) {
+    if (s.approved !== true) continue;
+    const update = {};
+    if (!s.dispatch_at) Object.assign(update, scheduleFields(s, s.direct_delivery === true));
+    const next = desiredStatus({ ...s, ...update }, now);
+    if (next) { update.status = next; update.auto_status = true; }
+    if (Object.keys(update).length) {
+      update.updated_at = serverTimestamp();
+      try { await updateDoc(doc(db, COLLECTION, s.id), update); } catch (e) { /* يُعاد في الدورة التالية */ }
+    }
+  }
+}
+
+/* ====== الحماية والبث المباشر ====== */
 onAuthStateChanged(auth, user => {
   if (!user) { location.replace("admin.html"); return; }
   init();
@@ -158,90 +293,112 @@ onAuthStateChanged(auth, user => {
 function init() {
   $("statusFilter").innerHTML = '<option value="">كل الحالات</option>' +
     STATUSES.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
-  loadShipments();
-}
+  $("pickDate").value = selectedDay;
 
-/* ====== التحميل والتحديث ====== */
-async function loadShipments() {
-  setMsg("جاري التحميل...");
-  try {
-    const snap = await getDocs(collection(db, COLLECTION));
+  setInterval(() => autoAdvance(), 60000);
+  onSnapshot(collection(db, COLLECTION), snap => {
     shipments = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    shipments.sort((a, b) => (b.updated_at?.seconds || 0) - (a.updated_at?.seconds || 0));
-    setMsg(`تم التحديث ✔ عدد الشحنات: ${shipments.length} — ${new Date().toLocaleTimeString("ar")}`);
+    shipments.sort((a, b) => (createdDate(b)?.getTime() || 0) - (createdDate(a)?.getTime() || 0));
+    $("liveDot").textContent = "مباشر · " + new Date().toLocaleTimeString("ar", { hour: "2-digit", minute: "2-digit" });
     render();
-  } catch (e) {
-    setMsg("تعذر التحميل. تأكد من قواعد الأمان وصلاحيات الحساب.");
-  }
+    autoAdvance();
+  }, err => {
+    $("liveDot").textContent = "غير متصل";
+    setMsg("تعذر الاتصال بقاعدة البيانات. تأكد من قواعد الأمان وصلاحيات الحساب.");
+  });
 }
 
-function setMsg(t) { $("appMsg").textContent = t; }
-
-$("refreshBtn").onclick = async () => {
-  $("refreshBtn").disabled = true;
-  await loadShipments();
-  $("refreshBtn").disabled = false;
+/* ====== اختيار اليوم ====== */
+document.querySelectorAll("button.chip").forEach(b => {
+  b.onclick = () => {
+    selectedDay = addDays(Number(b.dataset.day));
+    $("pickDate").value = selectedDay;
+    document.querySelectorAll("button.chip").forEach(x => x.classList.toggle("on", x === b));
+    render();
+  };
+});
+$("pickDate").onchange = () => {
+  if (!$("pickDate").value) return;
+  selectedDay = $("pickDate").value;
+  document.querySelectorAll("button.chip").forEach(x => x.classList.remove("on"));
+  render();
 };
-
+$("search").oninput = render;
+$("statusFilter").onchange = render;
 $("logoutBtn").onclick = () => signOut(auth);
 
 /* ====== العرض ====== */
 function render() {
-  renderStats();
+  const dayShipments = shipments.filter(s => schedKey(s) === selectedDay);
+  const receivedToday = shipments.filter(s => createdKey(s) === selectedDay).length;
+  const dayStores = dayShipments.filter(s => !!s.store_name || s.source === "store");
+  const pending = shipments.filter(s => s.status === "بانتظار المراجعة");
+
+  // رأس اليوم
+  const lbl = relLabel(selectedDay);
+  $("dayHead").textContent = (lbl ? lbl + " · " : "") + prettyDay(selectedDay);
+  $("daySub").textContent = `مجدولة للإرسال: ${dayShipments.length} · طلبات وصلت في هذا اليوم: ${receivedToday}`;
+
+  // ملخص اليوم
+  const c = s => dayShipments.filter(x => x.status === s).length;
+  $("daySummary").innerHTML =
+    `<div class="stat total"><b>${dayShipments.length}</b><span>إجمالي الطلبات</span></div>` +
+    `<div class="stat"><b>${c("بانتظار المراجعة")}</b><span>بانتظار المراجعة</span></div>` +
+    `<div class="stat"><b>${dayShipments.filter(x => x.approved === true).length}</b><span>معتمدة</span></div>` +
+    `<div class="stat"><b>${c("في طريق الشحن") + c("وصلت مكتب الولاية") + c("في التوصيل المباشر")}</b><span>قيد الشحن</span></div>` +
+    `<div class="stat"><b>${c("تم التسليم")}</b><span>تم التسليم</span></div>` +
+    `<div class="stat"><b>${c("مرفوضة/ملغاة")}</b><span>مرفوضة / ملغاة</span></div>`;
+
+  // بانتظار المراجعة (كل الأيام)
+  $("pendingCount").textContent = pending.length;
+  $("pending").innerHTML = pending.length
+    ? pending.map(s => cardHtml(s)).join("")
+    : '<p class="empty">لا توجد طلبات بانتظار المراجعة.</p>';
+
+  // المتاجر
+  $("storeCount").textContent = dayStores.length;
+  $("storeList").innerHTML = dayStores.length
+    ? dayStores.map(s => cardHtml(s)).join("")
+    : '<p class="empty">لا توجد طلبات من المتاجر في هذا اليوم.</p>';
+
+  // شحنات اليوم مع البحث والتصفية
   const q = $("search").value.trim().toUpperCase();
   const st = $("statusFilter").value;
-
-  const pending = shipments.filter(s => s.status === "بانتظار المراجعة");
-  $("pending").innerHTML = pending.length
-    ? pending.map(cardHtml).join("")
-    : '<p class="muted">لا توجد طلبات بانتظار المراجعة.</p>';
-
-  let list = shipments;
+  let list = dayShipments;
   if (q) list = list.filter(s => String(s.waybill_no || "").toUpperCase().includes(q));
   if (st) list = list.filter(s => s.status === st);
-  $("all").innerHTML = list.map(cardHtml).join("") || '<p class="muted">لا توجد نتائج.</p>';
+  $("dayCount").textContent = list.length;
+  $("dayList").innerHTML = list.length
+    ? list.map(s => cardHtml(s)).join("")
+    : '<p class="empty">لا توجد نتائج.</p>';
 }
-
-function renderStats() {
-  const counts = {};
-  STATUSES.forEach(s => counts[s] = 0);
-  shipments.forEach(s => { if (counts[s.status] !== undefined) counts[s.status]++; });
-  const current = $("statusFilter").value;
-
-  $("stats").innerHTML =
-    `<button class="stat ${!current ? "on" : ""}" data-st=""><b>${shipments.length}</b><span>الإجمالي</span></button>` +
-    STATUSES.map(st =>
-      `<button class="stat ${current === st ? "on" : ""}" data-st="${esc(st)}"><b>${counts[st]}</b><span>${esc(st)}</span></button>`
-    ).join("");
-}
-
-$("stats").addEventListener("click", e => {
-  const b = e.target.closest("button.stat");
-  if (!b) return;
-  $("statusFilter").value = b.dataset.st;
-  render();
-});
-
-$("search").oninput = render;
-$("statusFilter").onchange = render;
 
 function cardHtml(s) {
   const canDirect = DIRECT_CITIES.includes(s.destination_city);
   const options = STATUSES
-    .filter(st => st !== "في التوصيل المباشر" || canDirect)
-    .map(st => `<option ${st === s.status ? "selected" : ""}>${esc(st)}</option>`)
+    .filter(x => x !== "في التوصيل المباشر" || canDirect)
+    .map(x => `<option ${x === s.status ? "selected" : ""}>${esc(x)}</option>`)
     .join("");
   const eta = estimateText(s.destination_city, s.direct_delivery === true);
   const isPending = s.status === "بانتظار المراجعة";
+  const isStore = !!s.store_name || s.source === "store";
+  const senderLabel = isStore
+    ? `<b>${esc(s.store_name || s.sender_name)}</b> <span class="badge store">(ستور)</span>`
+    : esc(s.sender_name);
+  const t = timeOf(s);
 
   return `
-  <div class="card" data-id="${esc(s.id)}" data-city="${esc(s.destination_city)}" data-direct="${s.direct_delivery === true}">
+  <div class="card ${isStore ? "store" : ""}" data-id="${esc(s.id)}" data-city="${esc(s.destination_city)}" data-direct="${s.direct_delivery === true}">
     <div class="card-head">
       <span class="waybill">${esc(s.waybill_no)}</span>
-      <span class="badge ${isPending ? "pending" : ""}">${esc(s.status)}</span>
+      <span class="tags">
+        ${isStore ? '<span class="badge store">متجر</span>' : ""}
+        ${t ? `<span class="badge time">${esc(t)}</span>` : ""}
+        <span class="badge ${isPending ? "pending" : ""}">${esc(s.status)}</span>
+      </span>
     </div>
     <div class="muted" style="margin-top:8px">
-      المرسل: ${esc(s.sender_name)} (${esc(s.sender_phone)}) ·
+      المرسل: ${senderLabel} (${esc(s.sender_phone)}) ·
       المستلم: ${esc(s.receiver_name)} (${esc(s.receiver_phone)}) ·
       الوجهة: ${esc(s.destination_city)}
     </div>
@@ -261,7 +418,7 @@ function cardHtml(s) {
 /* ====== الإجراءات ====== */
 document.addEventListener("click", async e => {
   const btn = e.target.closest("button");
-  if (!btn || btn.classList.contains("stat")) return;
+  if (!btn || btn.classList.contains("chip") || btn.id === "logoutBtn") return;
   const card = btn.closest(".card");
   if (!card) return;
 
@@ -279,6 +436,7 @@ document.addEventListener("click", async e => {
   if (btn.classList.contains("btn-approve")) {
     data.approved = true;
     data.approved_at = serverTimestamp();
+    Object.assign(data, scheduleFields(shipments.find(x => x.id === card.dataset.id) || {}, direct));
     if (data.status === "بانتظار المراجعة") data.status = "تمت الموافقة";
   }
   if (btn.classList.contains("btn-reject")) {
@@ -289,7 +447,6 @@ document.addEventListener("click", async e => {
   try {
     await updateDoc(ref, data);
     setMsg("تم الحفظ ✔");
-    await loadShipments();
   } catch (err) {
     setMsg("فشل الحفظ. تحقق من الصلاحيات.");
   }
