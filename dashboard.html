@@ -51,6 +51,10 @@
   .stat{color:var(--navy);cursor:pointer;transition:.15s}
   .stat:hover{border-color:var(--orange)}
   .stat.on{border-color:var(--orange);box-shadow:0 0 0 3px #ea6f2e44}
+  .search-row{display:flex;gap:10px;align-items:center}
+  .search-row input{flex:1}
+  .btn-delete{background:#fff;color:var(--danger);border:1.5px solid var(--danger)}
+  .btn-delete:hover{background:#fdf1ef}
 
   .toolbar{display:grid;grid-template-columns:1fr 220px;gap:10px;margin-top:12px}
   @media(max-width:600px){.toolbar{grid-template-columns:1fr}}
@@ -86,6 +90,15 @@
 </header>
 
 <main class="wrap">
+
+  <!-- بحث برقم البوليصة (كل الشحنات) -->
+  <section class="box">
+    <div class="section-title"><span class="t">بحث برقم البوليصة</span></div>
+    <div class="search-row">
+      <input id="wbSearch" placeholder="NASC-YYYYMMDD-HHMMSS-XXXX" dir="ltr" autocomplete="off">
+      <button id="wbClear" class="chip" type="button" hidden>مسح</button>
+    </div>
+  </section>
 
   <!-- اختيار اليوم -->
   <section class="box">
@@ -131,7 +144,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, onSnapshot, doc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, onSnapshot, doc, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app = initializeApp({
   apiKey: "AIzaSyCLHsgv9BVE7HJ1MAV0eii8xhhk5mFuoy0",
@@ -229,6 +242,7 @@ function relLabel(key) {
 let shipments = [];
 let selectedDay = addDays(0);
 let activeKey = null; // البطاقة المفتوحة حالياً
+let wbQuery = "";     // نص البحث برقم البوليصة
 
 function setMsg(t) { $("appMsg").textContent = t; }
 
@@ -329,6 +343,18 @@ $("pickDate").onchange = () => {
   document.querySelectorAll("button.chip").forEach(x => x.classList.remove("on"));
   render();
 };
+$("wbSearch").addEventListener("input", () => {
+  wbQuery = $("wbSearch").value.trim().toUpperCase();
+  $("wbClear").hidden = !wbQuery;
+  render();
+});
+$("wbClear").onclick = () => {
+  $("wbSearch").value = "";
+  wbQuery = "";
+  $("wbClear").hidden = true;
+  render();
+};
+
 $("daySummary").addEventListener("click", e => {
   const b = e.target.closest("button.stat");
   if (!b) return;
@@ -429,6 +455,7 @@ function cardHtml(s) {
       <button class="ok btn-save">حفظ</button>
       ${s.approved !== true ? '<button class="primary btn-approve">تأكيد الدفع</button>' : ""}
       ${s.approved !== true ? '<button class="warn btn-reject">رفض</button>' : ""}
+      <button class="btn-delete">حذف</button>
     </div>
   </div>`;
 }
@@ -436,6 +463,16 @@ function cardHtml(s) {
 /* ====== القائمة المفتوحة من البطاقة ====== */
 function renderFocus(KEYS) {
   const box = $("focusBox");
+  if (wbQuery) {
+    const matches = shipments.filter(s => String(s.waybill_no || "").toUpperCase().includes(wbQuery));
+    box.hidden = false;
+    box.innerHTML = `
+      <div class="section-title"><span class="t">نتائج البحث عن: ${esc(wbQuery)}</span><span class="count">${matches.length}</span></div>
+      ${matches.length
+        ? matches.map(s => cardHtml(s)).join("")
+        : '<p class="empty">لا توجد شحنة بهذا الرقم.</p>'}`;
+    return;
+  }
   const item = activeKey && KEYS[activeKey];
   if (!item) { box.hidden = true; box.innerHTML = ""; return; }
   box.hidden = false;
@@ -452,6 +489,17 @@ document.addEventListener("click", async e => {
   if (!btn || btn.classList.contains("chip") || btn.id === "logoutBtn") return;
   const card = btn.closest(".card");
   if (!card) return;
+
+  if (btn.classList.contains("btn-delete")) {
+    if (!window.confirm("حذف هذه الشحنة نهائياً؟ لا يمكن التراجع عن هذا الإجراء.")) return;
+    try {
+      await deleteDoc(doc(db, COLLECTION, card.dataset.id));
+      setMsg("تم حذف الشحنة.");
+    } catch (err) {
+      setMsg("فشل الحذف. تحقق من الصلاحيات.");
+    }
+    return;
+  }
 
   const ref = doc(db, COLLECTION, card.dataset.id);
   const city = card.dataset.city;
