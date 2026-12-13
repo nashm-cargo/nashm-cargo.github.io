@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة الموظفين - NASHM CARGO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--navy:#0f2b4c;--navy-2:#1a3a5f;--orange:#ea6f2e;--bg:#eef2f6;--border:#d5dee8;--muted:#5b6b7f;--ok:#2a9d8f;--danger:#c2412d}
+  *{box-sizing:border-box}
+  body{font-family:'Cairo',system-ui,Tahoma,sans-serif;margin:0;background:var(--bg);color:var(--navy);line-height:1.6}
+  header{background:var(--navy);color:#fff;padding:14px 20px;border-bottom:4px solid var(--orange);display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:0;z-index:10;flex-wrap:wrap}
+  .brand{font-weight:800;font-size:20px}
+  .brand span{color:var(--orange)}
+  .hd-actions{display:flex;gap:8px}
+  button{font-family:inherit;cursor:pointer;border:0;border-radius:10px;padding:9px 16px;font-size:15px;font-weight:700;background:var(--navy-2);color:#fff}
+  button:hover{opacity:.92}
+  button:disabled{opacity:.6;cursor:default}
+  button.primary{background:var(--orange);color:var(--navy)}
+  button.ok{background:var(--ok)}
+  button.warn{background:var(--danger)}
+  button.ghost{background:transparent;border:1.5px solid #ffffff55;color:#fff}
+  input,select{font-family:inherit;padding:11px 14px;border:1.5px solid var(--border);border-radius:10px;width:100%;font-size:15px;background:#fff;color:var(--navy);outline:none}
+  input:focus,select:focus{border-color:var(--orange)}
+  label{display:block;font-weight:700;color:var(--navy);margin-bottom:6px;font-size:14px}
+
+  .wrap{max-width:1000px;margin:0 auto;padding:6px 16px 40px}
+  .box{background:#fff;border:1px solid var(--border);border-radius:16px;padding:20px;margin:16px 0;box-shadow:0 2px 8px rgba(15,43,76,.05)}
+  .section-title{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:18px;font-weight:800}
+  .section-title::before{content:"";width:28px;height:4px;border-radius:4px;background:var(--orange)}
+
+  /* إحصائيات الحالات */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .stat{background:#fff;color:var(--navy);border:1.5px solid var(--border);border-radius:12px;padding:12px;text-align:right;display:flex;flex-direction:column;gap:2px}
+  .stat b{font-size:24px;font-weight:800;color:var(--navy)}
+  .stat span{font-size:13px;color:var(--muted)}
+  .stat.on{border-color:var(--orange);box-shadow:0 0 0 2px #ea6f2e33}
+
+  .toolbar{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:600px){.toolbar{grid-template-columns:1fr}}
+
+  .card{border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px;background:#fff;position:relative;overflow:hidden}
+  .card::before{content:"";position:absolute;right:16px;top:0;width:40px;height:4px;background:var(--orange);border-radius:0 0 4px 4px}
+  .card-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:6px}
+  .waybill{font-weight:800;font-size:16px;direction:ltr}
+  .badge{display:inline-block;background:var(--navy);color:#fff;border-radius:20px;padding:4px 12px;font-size:13px;font-weight:700}
+  .badge.pending{background:var(--orange);color:var(--navy)}
+  .muted{color:var(--muted);font-size:14px}
+  .eta{margin-top:8px;padding:8px 12px;background:#fff4ec;border-radius:10px;font-size:14px;font-weight:600;border-right:3px solid var(--orange)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .row > div{flex:1;min-width:150px}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .actions button{flex:1;min-width:110px}
+  #appMsg{margin:8px 0 0;font-weight:700;color:var(--muted);min-height:1.4em}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">NASHM <span>CARGO</span></div>
+  <div class="hd-actions">
+    <button id="refreshBtn" class="primary">تحديث</button>
+    <button id="logoutBtn" class="ghost">خروج</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="box">
+    <div class="section-title">حالات الشحن</div>
+    <div class="stats" id="stats"></div>
+  </section>
+
+  <section class="box">
+    <div class="section-title">بحث وتصفية</div>
+    <div class="toolbar">
+      <input id="search" placeholder="ابحث برقم البوليصة" dir="ltr" autocomplete="off">
+      <select id="statusFilter"></select>
+    </div>
+    <p id="appMsg"></p>
+  </section>
+
+  <section class="box">
+    <div class="section-title">الطلبات بانتظار المراجعة</div>
+    <div id="pending"></div>
+  </section>
+
+  <section class="box">
+    <div class="section-title">كل الشحنات</div>
+    <div id="all"></div>
+  </section>
+
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, getDocs, doc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyCLHsgv9BVE7HJ1MAV0eii8xhhk5mFuoy0",
+  authDomain: "nashm-cargo.firebaseapp.com",
+  projectId: "nashm-cargo",
+  storageBucket: "nashm-cargo.firebasestorage.app",
+  messagingSenderId: "559242449772",
+  appId: "1:559242449772:web:f2e7eb1cc82622d6b45949"
+});
+const auth = getAuth(app);
+const db = getFirestore(app);
+const COLLECTION = "shipments";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const STATUSES = [
+  "بانتظار المراجعة",
+  "تمت الموافقة",
+  "وصلت المكتب - تم الاستلام",
+  "في طريق الشحن",
+  "وصلت مكتب الولاية",
+  "في التوصيل المباشر",
+  "تم التسليم",
+  "مرفوضة/ملغاة"
+];
+
+/* ====== قواعد المدن ====== */
+const CITY_GROUPS = {
+  "بورتسودان": 1,
+  "الخرطوم": 2, "أم درمان": 2, "بحري": 2, "كسلا": 2,
+  "الحصاحيصا": 2, "المناقل": 2, "الكاملين": 2, "مدني": 2,
+  "عطبرة": 3, "شندي": 3, "الدامر": 3, "كوستي": 3, "الدويم": 3,
+  "الفاو": 4, "سنار": 4, "الأبيض": 4
+};
+const TIMES = {
+  1: "الإرسال 6:00 صباحاً من اليوم التالي",
+  2: "الوصول لمكتب الولاية 8:00 مساءً في يوم الوصول",
+  3: "الوصول للمدينة 6:00 مساءً",
+  4: "الوصول للمدينة 10:00 مساءً"
+};
+const DIRECT_CITIES = ["الخرطوم", "بحري", "أم درمان"];
+
+function estimateText(city, directRequested) {
+  if (directRequested && DIRECT_CITIES.includes(city)) {
+    return "التوصيل المباشر 11:00 صباحاً من اليوم التالي للوصول";
+  }
+  return TIMES[CITY_GROUPS[city]] || "";
+}
+
+let shipments = [];
+
+/* ====== الحماية: لا يدخل إلا الموظف المسجل ====== */
+onAuthStateChanged(auth, user => {
+  if (!user) { location.replace("admin.html"); return; }
+  init();
+});
+
+function init() {
+  $("statusFilter").innerHTML = '<option value="">كل الحالات</option>' +
+    STATUSES.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+  loadShipments();
+}
+
+/* ====== التحميل والتحديث ====== */
+async function loadShipments() {
+  setMsg("جاري التحميل...");
+  try {
+    const snap = await getDocs(collection(db, COLLECTION));
+    shipments = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    shipments.sort((a, b) => (b.updated_at?.seconds || 0) - (a.updated_at?.seconds || 0));
+    setMsg(`تم التحديث ✔ عدد الشحنات: ${shipments.length} — ${new Date().toLocaleTimeString("ar")}`);
+    render();
+  } catch (e) {
+    setMsg("تعذر التحميل. تأكد من قواعد الأمان وصلاحيات الحساب.");
+  }
+}
+
+function setMsg(t) { $("appMsg").textContent = t; }
+
+$("refreshBtn").onclick = async () => {
+  $("refreshBtn").disabled = true;
+  await loadShipments();
+  $("refreshBtn").disabled = false;
+};
+
+$("logoutBtn").onclick = () => signOut(auth);
+
+/* ====== العرض ====== */
+function render() {
+  renderStats();
+  const q = $("search").value.trim().toUpperCase();
+  const st = $("statusFilter").value;
+
+  const pending = shipments.filter(s => s.status === "بانتظار المراجعة");
+  $("pending").innerHTML = pending.length
+    ? pending.map(cardHtml).join("")
+    : '<p class="muted">لا توجد طلبات بانتظار المراجعة.</p>';
+
+  let list = shipments;
+  if (q) list = list.filter(s => String(s.waybill_no || "").toUpperCase().includes(q));
+  if (st) list = list.filter(s => s.status === st);
+  $("all").innerHTML = list.map(cardHtml).join("") || '<p class="muted">لا توجد نتائج.</p>';
+}
+
+function renderStats() {
+  const counts = {};
+  STATUSES.forEach(s => counts[s] = 0);
+  shipments.forEach(s => { if (counts[s.status] !== undefined) counts[s.status]++; });
+  const current = $("statusFilter").value;
+
+  $("stats").innerHTML =
+    `<button class="stat ${!current ? "on" : ""}" data-st=""><b>${shipments.length}</b><span>الإجمالي</span></button>` +
+    STATUSES.map(st =>
+      `<button class="stat ${current === st ? "on" : ""}" data-st="${esc(st)}"><b>${counts[st]}</b><span>${esc(st)}</span></button>`
+    ).join("");
+}
+
+$("stats").addEventListener("click", e => {
+  const b = e.target.closest("button.stat");
+  if (!b) return;
+  $("statusFilter").value = b.dataset.st;
+  render();
+});
+
+$("search").oninput = render;
+$("statusFilter").onchange = render;
+
+function cardHtml(s) {
+  const canDirect = DIRECT_CITIES.includes(s.destination_city);
+  const options = STATUSES
+    .filter(st => st !== "في التوصيل المباشر" || canDirect)
+    .map(st => `<option ${st === s.status ? "selected" : ""}>${esc(st)}</option>`)
+    .join("");
+  const eta = estimateText(s.destination_city, s.direct_delivery === true);
+  const isPending = s.status === "بانتظار المراجعة";
+
+  return `
+  <div class="card" data-id="${esc(s.id)}" data-city="${esc(s.destination_city)}" data-direct="${s.direct_delivery === true}">
+    <div class="card-head">
+      <span class="waybill">${esc(s.waybill_no)}</span>
+      <span class="badge ${isPending ? "pending" : ""}">${esc(s.status)}</span>
+    </div>
+    <div class="muted" style="margin-top:8px">
+      المرسل: ${esc(s.sender_name)} (${esc(s.sender_phone)}) ·
+      المستلم: ${esc(s.receiver_name)} (${esc(s.receiver_phone)}) ·
+      الوجهة: ${esc(s.destination_city)}
+    </div>
+    <div class="eta">الوقت التقريبي: ${esc(eta)}</div>
+    <div class="row">
+      <div><label>الحالة</label><select class="f-status">${options}</select></div>
+      <div><label>رقم مكتب الشحن</label><input class="f-office" inputmode="tel" value="${esc(s.office_phone)}"></div>
+    </div>
+    <div class="actions">
+      <button class="ok btn-save">حفظ</button>
+      ${s.approved !== true ? '<button class="primary btn-approve">تأكيد الدفع</button>' : ""}
+      ${s.approved !== true ? '<button class="warn btn-reject">رفض</button>' : ""}
+    </div>
+  </div>`;
+}
+
+/* ====== الإجراءات ====== */
+document.addEventListener("click", async e => {
+  const btn = e.target.closest("button");
+  if (!btn || btn.classList.contains("stat")) return;
+  const card = btn.closest(".card");
+  if (!card) return;
+
+  const ref = doc(db, COLLECTION, card.dataset.id);
+  const city = card.dataset.city;
+  const direct = card.dataset.direct === "true";
+
+  const data = {
+    status: card.querySelector(".f-status").value,
+    office_phone: card.querySelector(".f-office").value.trim(),
+    estimated_time: estimateText(city, direct),
+    updated_at: serverTimestamp()
+  };
+
+  if (btn.classList.contains("btn-approve")) {
+    data.approved = true;
+    data.approved_at = serverTimestamp();
+    if (data.status === "بانتظار المراجعة") data.status = "تمت الموافقة";
+  }
+  if (btn.classList.contains("btn-reject")) {
+    data.approved = false;
+    data.status = "مرفوضة/ملغاة";
+  }
+
+  try {
+    await updateDoc(ref, data);
+    setMsg("تم الحفظ ✔");
+    await loadShipments();
+  } catch (err) {
+    setMsg("فشل الحفظ. تحقق من الصلاحيات.");
+  }
+});
+</script>
+</body>
+</html>
