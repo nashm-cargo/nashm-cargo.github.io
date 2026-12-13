@@ -48,6 +48,9 @@
   .stat span{font-size:13px;color:var(--muted)}
   .stat.total{background:var(--navy);border-color:var(--navy);color:#fff}
   .stat.total span{color:#cfe0ee}
+  .stat{color:var(--navy);cursor:pointer;transition:.15s}
+  .stat:hover{border-color:var(--orange)}
+  .stat.on{border-color:var(--orange);box-shadow:0 0 0 3px #ea6f2e44}
 
   .toolbar{display:grid;grid-template-columns:1fr 220px;gap:10px;margin-top:12px}
   @media(max-width:600px){.toolbar{grid-template-columns:1fr}}
@@ -97,6 +100,8 @@
 
     <div class="stats" id="daySummary"></div>
   </section>
+
+  <section class="box" id="focusBox" hidden></section>
 
   <!-- الطلبات بانتظار المراجعة (من كل الأيام) -->
   <section class="box">
@@ -223,6 +228,7 @@ function relLabel(key) {
 /* ====== الحالة ====== */
 let shipments = [];
 let selectedDay = addDays(0);
+let activeKey = null; // البطاقة المفتوحة حالياً
 
 function setMsg(t) { $("appMsg").textContent = t; }
 
@@ -323,6 +329,14 @@ $("pickDate").onchange = () => {
   document.querySelectorAll("button.chip").forEach(x => x.classList.remove("on"));
   render();
 };
+$("daySummary").addEventListener("click", e => {
+  const b = e.target.closest("button.stat");
+  if (!b) return;
+  activeKey = activeKey === b.dataset.k ? null : b.dataset.k;
+  render();
+  if (activeKey) $("focusBox").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
 $("search").oninput = render;
 $("statusFilter").onchange = render;
 $("logoutBtn").onclick = () => signOut(auth);
@@ -339,15 +353,19 @@ function render() {
   $("dayHead").textContent = (lbl ? lbl + " · " : "") + prettyDay(selectedDay);
   $("daySub").textContent = `مجدولة للإرسال: ${dayShipments.length} · طلبات وصلت في هذا اليوم: ${receivedToday}`;
 
-  // ملخص اليوم
-  const c = s => dayShipments.filter(x => x.status === s).length;
-  $("daySummary").innerHTML =
-    `<div class="stat total"><b>${dayShipments.length}</b><span>إجمالي الطلبات</span></div>` +
-    `<div class="stat"><b>${c("بانتظار المراجعة")}</b><span>بانتظار المراجعة</span></div>` +
-    `<div class="stat"><b>${dayShipments.filter(x => x.approved === true).length}</b><span>معتمدة</span></div>` +
-    `<div class="stat"><b>${c("في طريق الشحن") + c("وصلت مكتب الولاية") + c("في التوصيل المباشر")}</b><span>قيد الشحن</span></div>` +
-    `<div class="stat"><b>${c("تم التسليم")}</b><span>تم التسليم</span></div>` +
-    `<div class="stat"><b>${c("مرفوضة/ملغاة")}</b><span>مرفوضة / ملغاة</span></div>`;
+  // ملخص اليوم: كل بطاقة تفتح قائمتها أسفلها
+  const KEYS = {
+    total:     { label: "إجمالي الطلبات", list: dayShipments },
+    pending:   { label: "بانتظار المراجعة", list: dayShipments.filter(x => x.status === "بانتظار المراجعة") },
+    approved:  { label: "معتمدة", list: dayShipments.filter(x => x.approved === true) },
+    transit:   { label: "قيد الشحن", list: dayShipments.filter(x => ["في طريق الشحن", "وصلت مكتب الولاية", "في التوصيل المباشر"].includes(x.status)) },
+    delivered: { label: "تم التسليم", list: dayShipments.filter(x => x.status === "تم التسليم") },
+    rejected:  { label: "مرفوضة / ملغاة", list: dayShipments.filter(x => x.status === "مرفوضة/ملغاة") }
+  };
+  $("daySummary").innerHTML = Object.entries(KEYS).map(([k, v]) =>
+    `<button class="stat ${k === "total" ? "total" : ""} ${activeKey === k ? "on" : ""}" data-k="${k}"><b>${v.list.length}</b><span>${esc(v.label)}</span></button>`
+  ).join("");
+  renderFocus(KEYS);
 
   // بانتظار المراجعة (كل الأيام)
   $("pendingCount").textContent = pending.length;
@@ -413,6 +431,19 @@ function cardHtml(s) {
       ${s.approved !== true ? '<button class="warn btn-reject">رفض</button>' : ""}
     </div>
   </div>`;
+}
+
+/* ====== القائمة المفتوحة من البطاقة ====== */
+function renderFocus(KEYS) {
+  const box = $("focusBox");
+  const item = activeKey && KEYS[activeKey];
+  if (!item) { box.hidden = true; box.innerHTML = ""; return; }
+  box.hidden = false;
+  box.innerHTML = `
+    <div class="section-title"><span class="t">${esc(item.label)} · ${esc(prettyDay(selectedDay))}</span><span class="count">${item.list.length}</span></div>
+    ${item.list.length
+      ? item.list.map(s => cardHtml(s)).join("")
+      : '<p class="empty">لا توجد شحنات في هذه الفئة لهذا اليوم.</p>'}`;
 }
 
 /* ====== الإجراءات ====== */
