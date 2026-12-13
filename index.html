@@ -362,10 +362,12 @@ window.saveToFirestore = async function (d) {
   };
   try {
     await setDoc(doc(db, "shipments", d.wb), payload);
+    var ok = document.getElementById("msg");
+    if (ok) ok.textContent = "✔ تم تسجيل الطلب في النظام: " + d.wb;
   } catch (e) {
     console.error("Firestore save failed:", e);
     var msg = document.getElementById("msg");
-    if (msg) msg.textContent = "تم فتح واتساب بالطلب، لكن تعذر تسجيله في النظام. يُرجى إرسال رقم البوليصة للفريق.";
+    if (msg) msg.textContent = "⚠ تعذر تسجيل الطلب في النظام (" + (e.code || e.message) + "). أرسل رقم البوليصة للفريق: " + d.wb;
   }
 };
 </script>
