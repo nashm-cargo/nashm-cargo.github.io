@@ -115,6 +115,7 @@ function drawMap(s) {
   const dest = esc(s.destination_city);
   const endLines = [`<text class="city" x="${END.x}" y="${END.y - 34}" text-anchor="middle">${dest}</text>`];
   if (s.arrival_at) endLines.push(`<text class="eta" x="${END.x}" y="${END.y - 16}" text-anchor="middle">الوصول المتوقع: ${hm(s.arrival_at)}</text>`);
+  if (!s.arrival_at) endLines.push(`<text class="eta" x="${END.x}" y="${END.y - 16}" text-anchor="middle">موعد الوصول قيد التحديد</text>`);
   if (s.direct_at) endLines.push(`<text class="eta" x="${END.x}" y="${END.y + 28}" text-anchor="middle">التوصيل للباب: ${hm(s.direct_at)}</text>`);
 
   $("map").innerHTML = `
@@ -161,6 +162,7 @@ function progressOf(s, now) {
 function mapNote(s, now) {
   const start = toDate(s.dispatch_at);
   if (s.status === "تم التسليم") return "تم تسليم الشحنة ✔";
+  if (!start) return "بانتظار تحديد موعد بدء الشحن";
   if (start && now < start) return `ستتحرك الشحنة الساعة 6:00 صباحاً (${fmt(s.dispatch_at)})`;
   if (s.status === "وصلت مكتب الولاية" || s.status === "في التوصيل المباشر") return "الشحنة وصلت إلى " + esc(s.destination_city);
   return "الشحنة في الطريق الآن";
@@ -188,6 +190,7 @@ function render(s) {
   const cur = ORDER.indexOf(s.status);
   const done = i => cur >= i;
   const steps = [];
+  if (!s.dispatch_at) steps.push(`<div class="tl"><span class="k">بدء الشحن</span><span class="v">قيد التحديد</span></div>`);
   steps.push(`<div class="tl done"><span class="k">تم استلام الطلب</span><span class="v">${fmt(s.created_at) || "—"}</span></div>`);
   if (s.dispatch_at) steps.push(`<div class="tl ${done(1) ? "done" : ""}"><span class="k">بدء الشحن</span><span class="v">${fmt(s.dispatch_at)}</span></div>`);
   if (s.arrival_at) steps.push(`<div class="tl ${done(2) ? "done" : ""}"><span class="k">الوصول المتوقع إلى ${esc(s.destination_city)}</span><span class="v">${fmt(s.arrival_at)}</span></div>`);
