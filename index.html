@@ -210,7 +210,7 @@ href="track.html">تتبع شحنتك</a>
 <a class="wa" href="https://wa.me/249962985364" target="_blank" rel="noopener" aria-label="تواصل معنا عبر واتساب"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>تواصل عبر واتساب</a>
   <script>
 var WA_NUMBER = "249962985364";
-var SHEET_URL = "https://script.google.com/macros/s/AKfycbyIO8BcPP2Y3otikG9SIUTH39vX9aCS_dpG9AiystPGr2p_BtPh4wWTnwwRleruobQ/exec;"
+var SHEET_URL = "https://script.google.com/macros/s/AKfycbyIO8BcPP2Y3otikG9SIUTH39vX9aCS_dpG9AiystPGr2p_BtPh4wWTnwwRleruobQ/exec";
 var f = document.getElementById("f");
 var m = document.getElementById("msg");
 var pickupWrap = document.getElementById("pickupWrap");
@@ -276,6 +276,7 @@ f.addEventListener("submit", function (e) {
   if (data.dm === "door" && !data.da) { m.textContent = "أدخل عنوان التسليم في باب المستلم."; return; }
 
   data.wb = makeWaybill();
+  if (window.saveToFirestore) window.saveToFirestore(data);
   m.textContent = "رقم البوليصة: " + data.wb + " — جارٍ تسجيل الطلب...";
 
   fetch(SHEET_URL, {
@@ -302,6 +303,71 @@ f.addEventListener("submit", function (e) {
 
   window.open("https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
 });
+</script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyCLHsgv9BVE7HJ1MAV0eii8xhhk5mFuoy0",
+  authDomain: "nashm-cargo.firebaseapp.com",
+  projectId: "nashm-cargo",
+  storageBucket: "nashm-cargo.firebasestorage.app",
+  messagingSenderId: "559242449772",
+  appId: "1:559242449772:web:f2e7eb1cc82622d6b45949"
+});
+const db = getFirestore(app);
+
+const CITY_GROUPS = {
+  "بورتسودان": 1,
+  "الخرطوم": 2, "أم درمان": 2, "بحري": 2, "كسلا": 2,
+  "الحصاحيصا": 2, "المناقل": 2, "الكاملين": 2, "مدني": 2,
+  "عطبرة": 3, "شندي": 3, "الدامر": 3, "كوستي": 3, "الدويم": 3,
+  "الفاو": 4, "سنار": 4, "الأبيض": 4
+};
+const TIMES = {
+  1: "الإرسال 6:00 صباحاً من اليوم التالي",
+  2: "الوصول لمكتب الولاية 8:00 مساءً في يوم الوصول",
+  3: "الوصول للمدينة 6:00 مساءً",
+  4: "الوصول للمدينة 10:00 مساءً"
+};
+const DIRECT_CITIES = ["الخرطوم", "بحري", "أم درمان"];
+
+function eta(city, direct) {
+  if (direct && DIRECT_CITIES.includes(city)) return "التوصيل المباشر 11:00 صباحاً من اليوم التالي للوصول";
+  return TIMES[CITY_GROUPS[city]] || "";
+}
+
+window.saveToFirestore = async function (d) {
+  const direct = d.dm === "door";
+  const payload = {
+    waybill_no: d.wb,
+    status: "بانتظار المراجعة",
+    approved: false,
+    sender_name: d.n,
+    sender_phone: d.p,
+    receiver_name: d.rn,
+    receiver_phone: d.rp,
+    destination_city: d.city,
+    pickup_method: d.pm || "",
+    pickup_address: d.pa || "",
+    delivery_method: d.dm || "",
+    delivery_address: d.da || "",
+    description: d.d || "",
+    direct_delivery: direct,
+    estimated_time: eta(d.city, direct),
+    office_phone: "",
+    created_at: serverTimestamp(),
+    updated_at: serverTimestamp()
+  };
+  try {
+    await setDoc(doc(db, "shipments", d.wb), payload);
+  } catch (e) {
+    console.error("Firestore save failed:", e);
+    var msg = document.getElementById("msg");
+    if (msg) msg.textContent = "تم فتح واتساب بالطلب، لكن تعذر تسجيله في النظام. يُرجى إرسال رقم البوليصة للفريق.";
+  }
+};
 </script>
 </body>
 </html>
