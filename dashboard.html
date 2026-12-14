@@ -166,6 +166,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, onSnapshot, doc, updateDoc, deleteDoc, setDoc, increment, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { findOffice } from "./offices.js";
 
 const app = initializeApp({
   apiKey: "AIzaSyCLHsgv9BVE7HJ1MAV0eii8xhhk5mFuoy0",
@@ -507,6 +508,17 @@ function cardHtml(s) {
   </div>`;
 }
 
+/* ====== بيانات مكتب التسليم ====== */
+function officeRowsHtml(city) {
+  const o = findOffice(city);
+  if (!o) return "";
+  const field = (label, value) =>
+    `<div class="dt-row"><span class="dt-k">${label}</span><span class="dt-v">${value}</span></div>`;
+  return field("مكتب التسليم", esc(o.office))
+    + field("موقع المكتب", esc(o.area))
+    + field("هاتف المكتب", o.phones.map(p => `<span dir="ltr">${esc(p)}</span>`).join(" / "));
+}
+
 /* ====== بطاقة بيانات البوليصة (للعرض فقط) ====== */
 function dataCardHtml(s) {
   const d = createdDate(s);
@@ -515,6 +527,9 @@ function dataCardHtml(s) {
     : "—";
   const field = (label, value) =>
     `<div class="dt-row"><span class="dt-k">${label}</span><span class="dt-v">${value}</span></div>`;
+  const ph = v => v ? `<span dir="ltr">${esc(v)}</span>` : "—";
+  const pickup = s.pickup_method === "door" ? "استلام من موقع المرسل" : (s.pickup_method ? "استلام من المكتب" : "—");
+  const delivery = s.delivery_method === "door" ? "توصيل لباب المستلم" : (s.delivery_method ? "استلام من المكتب" : "—");
   return `
   <div class="dtcard">
     <div class="dt-head">
@@ -522,10 +537,20 @@ function dataCardHtml(s) {
       <span class="badge ${s.status === "بانتظار المراجعة" ? "pending" : ""}">${esc(s.status)}</span>
     </div>
     ${field("اسم المرسل", esc(s.sender_name))}
+    ${field("رقم المرسل", ph(s.sender_phone))}
     ${field("اسم المستلم", esc(s.receiver_name))}
+    ${field("رقم المستلم", ph(s.receiver_phone))}
     ${field("موعد استلام الشركة للشحنة", esc(receivedAt))}
     ${field("مدينة التسليم", esc(s.destination_city))}
+    ${field("طريقة الاستلام", pickup)}
+    ${s.pickup_address ? field("عنوان الاستلام", esc(s.pickup_address)) : ""}
+    ${field("طريقة التسليم", delivery)}
+    ${s.delivery_address ? field("عنوان التسليم", esc(s.delivery_address)) : ""}
+    ${s.description ? field("وصف الشحنة", esc(s.description)) : ""}
     ${field("حالة الشحنة", esc(s.status))}
+    ${field("اعتماد الدفع", s.approved === true ? "معتمد" : "غير معتمد")}
+    ${officeRowsHtml(s.destination_city)}
+    ${field("الوقت التقريبي", esc(s.estimated_time || "—"))}
   </div>`;
 }
 
