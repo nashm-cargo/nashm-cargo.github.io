@@ -85,6 +85,8 @@ footer .logo{height:40px}
   .hero-grid,.form-wrap{grid-template-columns:1fr}.bar ul{display:none}.two{grid-template-columns:1fr}
   section{padding:48px 0}.logo{height:42px}
 }
+  .btn.lg{padding:13px 26px;font-size:17px;min-width:170px;text-align:center}
+  .hero-grid .btn.lg + .btn.lg{margin-inline-start:14px}
 </style>
 </head>
 <body>
@@ -100,8 +102,7 @@ footer .logo{height:40px}
     <div>
       <h1>من باب مخزنك<span>إلى باب عميلك</span></h1>
       <p>شحن بري من بورتسودان إلى جميع ولايات السودان. نستلم الشحنة من موقعك، وننقلها، ونسلّمها للمستلم مباشرة عند باب بيته أو محله.</p>
-      <a class="btn" href="#request">اطلب شحنتك الآن</a><a class="btn ghost" href="#how">كيف نعمل</a><a class="btn ghost"
-href="track.html">تتبع شحنتك</a>
+      <a class="btn lg" href="#request">اطلب شحنتك الآن</a><a class="btn lg" href="track.html">تتبع شحنتك</a><a class="btn ghost" href="#how">كيف نعمل</a>
     </div>
     <svg class="road" viewBox="0 0 520 300" role="img" aria-label="مسار الشحنة من باب المرسل إلى بورتسودان ثم إلى باب المستلم">
       <path class="dash" d="M450 70 C 330 70, 400 190, 270 190 S 120 130, 70 235"/>
@@ -370,6 +371,7 @@ window.saveToFirestore = async function (d) {
     if (msg) msg.textContent = "⚠ تعذر تسجيل الطلب في النظام (" + (e.code || e.message) + "). أرسل رقم البوليصة للفريق: " + d.wb;
   }
 };
+
 </script>
 </body>
 </html>
