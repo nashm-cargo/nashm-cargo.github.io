@@ -475,11 +475,13 @@ function dataCardHtml(s) {
   <div class="dtcard">
     <div class="dt-head">
       <span class="waybill">${esc(s.waybill_no)}</span>
+      <span class="badge ${s.status === "بانتظار المراجعة" ? "pending" : ""}">${esc(s.status)}</span>
     </div>
     ${field("اسم المرسل", esc(s.sender_name))}
     ${field("اسم المستلم", esc(s.receiver_name))}
     ${field("موعد استلام الشركة للشحنة", esc(receivedAt))}
     ${field("مدينة التسليم", esc(s.destination_city))}
+    ${field("حالة الشحنة", esc(s.status))}
   </div>`;
 }
 
