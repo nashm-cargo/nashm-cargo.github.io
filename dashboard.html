@@ -53,6 +53,7 @@
   .stat.on{border-color:var(--orange);box-shadow:0 0 0 3px #ea6f2e44}
   .search-row{display:flex;gap:10px;align-items:center}
   .search-row input{flex:1}
+  .search-row button{flex:0 0 auto;padding:11px 22px}
   .btn-delete{background:#fff;color:var(--danger);border:1.5px solid var(--danger)}
   .btn-delete:hover{background:#fdf1ef}
   .dtcard{border:1px solid var(--border);border-radius:14px;padding:16px;background:#fff;margin-bottom:12px}
@@ -102,7 +103,7 @@
     <div class="section-title"><span class="t">بحث برقم البوليصة</span></div>
     <div class="search-row">
       <input id="wbSearch" placeholder="NASC-YYYYMMDD-HHMMSS-XXXX" dir="ltr" autocomplete="off">
-      <button id="wbClear" class="chip" type="button" hidden>مسح</button>
+      <button id="wbGo" type="button">بحث</button>
     </div>
   </section>
 
@@ -349,17 +350,13 @@ $("pickDate").onchange = () => {
   document.querySelectorAll("button.chip").forEach(x => x.classList.remove("on"));
   render();
 };
-$("wbSearch").addEventListener("input", () => {
+function runWaybillSearch() {
   wbQuery = $("wbSearch").value.trim().toUpperCase();
-  $("wbClear").hidden = !wbQuery;
   render();
-});
-$("wbClear").onclick = () => {
-  $("wbSearch").value = "";
-  wbQuery = "";
-  $("wbClear").hidden = true;
-  render();
-};
+  if (wbQuery) $("focusBox").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+$("wbGo").onclick = runWaybillSearch;
+$("wbSearch").addEventListener("keydown", e => { if (e.key === "Enter") runWaybillSearch(); });
 
 $("daySummary").addEventListener("click", e => {
   const b = e.target.closest("button.stat");
