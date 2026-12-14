@@ -53,6 +53,11 @@
   .stat.on{border-color:var(--orange);box-shadow:0 0 0 3px #ea6f2e44}
   .search-row{display:flex;gap:10px;align-items:center}
   .search-row input{flex:1}
+  .counter-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .counter-pill{background:#f7f9fb;border:1px solid var(--border);border-radius:14px;padding:16px;text-align:center}
+  .counter-pill b{display:block;font-size:30px;font-weight:800;color:var(--orange);line-height:1.1}
+  .counter-pill span{display:block;margin-top:6px;color:var(--muted);font-size:14px;font-weight:600}
+  @media (max-width:520px){.counter-row{grid-template-columns:1fr}}
   .search-row button{flex:0 0 auto;padding:11px 22px}
   .btn-delete{background:#fff;color:var(--danger);border:1.5px solid var(--danger)}
   .btn-delete:hover{background:#fdf1ef}
@@ -97,6 +102,15 @@
 </header>
 
 <main class="wrap">
+
+  <!-- عدّاد التسليم (للإدارة فقط) -->
+  <section class="box">
+    <div class="section-title"><span class="t">عدّاد التسليم</span></div>
+    <div class="counter-row">
+      <div class="counter-pill"><b id="cntDay">—</b><span>سُلّمت اليوم</span></div>
+      <div class="counter-pill"><b id="cntWeek">—</b><span>سُلّمت خلال 7 أيام</span></div>
+    </div>
+  </section>
 
   <!-- بحث برقم البوليصة (كل الشحنات) -->
   <section class="box">
@@ -151,7 +165,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, onSnapshot, doc, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, onSnapshot, doc, updateDoc, deleteDoc, setDoc, increment, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app = initializeApp({
   apiKey: "AIzaSyCLHsgv9BVE7HJ1MAV0eii8xhhk5mFuoy0",
@@ -266,6 +280,17 @@ const ORDER = [
 const ARRIVAL_AT = { 2: [20, 0], 3: [18, 0], 4: [22, 0] };
 
 function toDate(x) { return x?.toDate ? x.toDate() : (x ? new Date(x) : null); }
+function isDirect(s) {
+  return s.direct_delivery === true || s.direct_delivery === "true" || s.direct_delivery === "door";
+}
+// أي موعد ناقص أو لم يُحسب بالمدينة الصحيحة، يُعاد حسابه
+function missingSchedule(s) {
+  const group = CITY_GROUPS[s.destination_city];
+  if (!s.dispatch_at) return true;
+  if (group && group !== 1 && !s.arrival_at) return true;
+  if (isDirect(s) && DIRECT_CITIES.includes(s.destination_city) && !s.direct_at) return true;
+  return false;
+}
 
 // مواعيد الشحنة: الإرسال 6:00 صباحاً من اليوم التالي للاستلام، ثم الوصول حسب الوجهة
 function scheduleFields(s, direct) {
@@ -301,7 +326,7 @@ async function autoAdvance() {
   for (const s of shipments) {
     if (s.approved !== true) continue;
     const update = {};
-    if (!s.dispatch_at) Object.assign(update, scheduleFields(s, s.direct_delivery === true));
+    if (missingSchedule(s)) Object.assign(update, scheduleFields(s, isDirect(s)));
     const next = desiredStatus({ ...s, ...update }, now);
     if (next) { update.status = next; update.auto_status = true; }
     if (Object.keys(update).length) {
@@ -317,7 +342,26 @@ onAuthStateChanged(auth, user => {
   init();
 });
 
+function dayKeyAt(offset) {
+  const x = new Date();
+  x.setDate(x.getDate() + offset);
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+}
+function startCounter() {
+  onSnapshot(doc(db, "stats", "deliveries"), snap => {
+    const daily = snap.exists() ? (snap.data().daily || {}) : {};
+    let week = 0;
+    for (let i = 0; i < 7; i++) week += Number(daily[dayKeyAt(-i)] || 0);
+    $("cntDay").textContent = Number(daily[dayKeyAt(0)] || 0);
+    $("cntWeek").textContent = week;
+  }, () => {
+    $("cntDay").textContent = "—";
+    $("cntWeek").textContent = "—";
+  });
+}
+
 function init() {
+  startCounter();
   $("statusFilter").innerHTML = '<option value="">كل الحالات</option>' +
     STATUSES.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
   $("pickDate").value = selectedDay;
@@ -540,7 +584,7 @@ document.addEventListener("click", async e => {
   if (btn.classList.contains("btn-approve")) {
     data.approved = true;
     data.approved_at = serverTimestamp();
-    Object.assign(data, scheduleFields(shipments.find(x => x.id === card.dataset.id) || {}, direct));
+    Object.assign(data, scheduleFields(shipments.find(x => x.id === card.dataset.id) || {}, direct || isDirect(shipments.find(x => x.id === card.dataset.id) || {})));
     if (data.status === "بانتظار المراجعة") data.status = "تمت الموافقة";
   }
   if (btn.classList.contains("btn-reject")) {
@@ -549,7 +593,13 @@ document.addEventListener("click", async e => {
   }
 
   try {
+    const prevStatus = shipments.find(x => x.id === card.dataset.id)?.status;
     await updateDoc(ref, data);
+    if (data.status === "تم التسليم" && prevStatus !== "تم التسليم") {
+      const now = new Date();
+      const key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      await setDoc(doc(db, "stats", "deliveries"), { daily: { [key]: increment(1) } }, { merge: true });
+    }
     setMsg("تم الحفظ ✔");
   } catch (err) {
     setMsg("فشل الحفظ. تحقق من الصلاحيات.");
