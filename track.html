@@ -46,6 +46,13 @@
   .tl.done{background:#eaf6f3;border-color:#bfe3da}
   .tl .k{font-weight:700}
   .tl .v{font-weight:700;text-align:left;direction:ltr}
+  .office{margin-top:16px;border:1px solid var(--border);border-right:4px solid var(--orange);border-radius:14px;padding:16px;background:#fff}
+  .office h3{margin:0 0 10px;font-size:17px;font-weight:800;color:var(--navy)}
+  .office .o-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed var(--border);font-size:15px}
+  .office .o-row:last-child{border-bottom:0}
+  .office .o-k{color:var(--muted)}
+  .office .o-v{font-weight:700;text-align:left}
+  .office .o-phone{direction:ltr;display:inline-block}
   .note{color:var(--muted);font-size:14px;margin-top:14px}
 </style>
 </head>
@@ -67,6 +74,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { findOffice } from "./offices.js";
 
 const app = initializeApp({
   apiKey: "AIzaSyCLHsgv9BVE7HJ1MAV0eii8xhhk5mFuoy0",
@@ -99,6 +107,20 @@ function fmt(x) {
 function hm(x) {
   const d = toDate(x);
   return d ? d.toLocaleTimeString("ar", { hour: "2-digit", minute: "2-digit" }) : "";
+}
+
+/* ====== بطاقة مكتب التسليم ====== */
+function officeCardHtml(city) {
+  const o = findOffice(city);
+  if (!o) return "";
+  const phones = o.phones.map(p => `<span class="o-phone">${esc(p)}</span>`).join(" / ");
+  return `
+    <div class="office">
+      <h3>مكتب التسليم في ${esc(o.city)}</h3>
+      <div class="o-row"><span class="o-k">اسم المكتب</span><span class="o-v">${esc(o.office)}</span></div>
+      <div class="o-row"><span class="o-k">الموقع</span><span class="o-v">${esc(o.area)}</span></div>
+      <div class="o-row"><span class="o-k">الهاتف</span><span class="o-v">${phones}</span></div>
+    </div>`;
 }
 
 /* ====== الخريطة والشاحنة ====== */
@@ -205,6 +227,7 @@ function render(s) {
     <div class="row"><span class="label">المستلم</span><span class="value">${esc(s.receiver_name)}</span></div>
     ${s.office_phone ? `<div class="row"><span class="label">رقم مكتب الشحن</span><span class="value" dir="ltr">${esc(s.office_phone)}</span></div>` : ""}
     <div class="timeline">${steps.join("")}</div>
+    ${officeCardHtml(s.destination_city)}
     <p class="note">المواعيد تقريبية وقد تتغير حسب ظروف الطريق. في حال وجود استفسار، تواصل معنا عبر واتساب.</p>`;
   $("result").hidden = false;
 
