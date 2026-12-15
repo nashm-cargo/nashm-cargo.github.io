@@ -139,6 +139,12 @@
 
   <section class="box" id="focusBox" hidden></section>
 
+  <!-- كل الشحنات المعتمدة (من كل الأيام) -->
+  <section class="box">
+    <div class="section-title"><span class="t">الشحنات المعتمدة (كل الأيام)</span><span class="count" id="approvedCount">0</span></div>
+    <div id="approvedList"></div>
+  </section>
+
   <!-- البلاغات الواردة من العملاء -->
   <section class="box">
     <div class="section-title"><span class="t">البلاغات الواردة</span><span class="count" id="repCount">0</span></div>
@@ -474,6 +480,11 @@ function render() {
     `<button class="stat ${k === "total" ? "total" : ""} ${activeKey === k ? "on" : ""}" data-k="${k}"><b>${v.list.length}</b><span>${esc(v.label)}</span></button>`
   ).join("");
   renderFocus(KEYS);
+  const approvedAll = shipments.filter(s => s.approved === true);
+  $("approvedCount").textContent = approvedAll.length;
+  $("approvedList").innerHTML = approvedAll.length
+    ? approvedAll.map(s => cardHtml(s)).join("")
+    : '<p class="empty">لا توجد شحنات معتمدة بعد.</p>';
 
   // بانتظار المراجعة (كل الأيام)
   $("pendingCount").textContent = pending.length;
