@@ -53,6 +53,8 @@
   .stat.on{border-color:var(--orange);box-shadow:0 0 0 3px #ea6f2e44}
   .search-row{display:flex;gap:10px;align-items:center}
   .search-row input{flex:1}
+  .rep-card.done{opacity:.6}
+  .rep-text{margin-top:8px;padding:10px 12px;background:#f7f9fb;border-radius:10px;font-size:15px;white-space:pre-wrap}
   .counter-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .counter-pill{background:#f7f9fb;border:1px solid var(--border);border-radius:14px;padding:16px;text-align:center}
   .counter-pill b{display:block;font-size:30px;font-weight:800;color:var(--orange);line-height:1.1}
@@ -136,6 +138,12 @@
   </section>
 
   <section class="box" id="focusBox" hidden></section>
+
+  <!-- البلاغات الواردة من العملاء -->
+  <section class="box">
+    <div class="section-title"><span class="t">البلاغات الواردة</span><span class="count" id="repCount">0</span></div>
+    <div id="reportList"><p class="empty">لا توجد بلاغات.</p></div>
+  </section>
 
   <!-- الطلبات بانتظار المراجعة (من كل الأيام) -->
   <section class="box">
@@ -348,6 +356,31 @@ function dayKeyAt(offset) {
   x.setDate(x.getDate() + offset);
   return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
 }
+function startReports() {
+  onSnapshot(collection(db, "reports"), snap => {
+    const list = snap.docs.map(x => ({ id: x.id, ...x.data() }));
+    list.sort((a, b) => (b.created_at?.seconds || 0) - (a.created_at?.seconds || 0));
+    const open = list.filter(r => r.status !== "تمت المعالجة");
+    $("repCount").textContent = open.length;
+    $("reportList").innerHTML = list.length
+      ? list.map(r => {
+          const done = r.status === "تمت المعالجة";
+          const when = r.created_at?.toDate ? r.created_at.toDate().toLocaleString("ar", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "";
+          return `
+          <div class="card rep-card ${done ? "done" : ""}">
+            <div class="card-head">
+              <span class="waybill">${esc(r.waybill_no)}</span>
+              <span class="badge ${done ? "" : "pending"}">${done ? "تمت المعالجة" : "جديد"}</span>
+            </div>
+            <div class="muted" style="margin-top:8px"><b>${esc(r.reason_type)}</b>${when ? " · " + esc(when) : ""}</div>
+            <div class="rep-text">${esc(r.details)}</div>
+            ${done ? "" : `<div class="actions"><button class="ok btn-rep-done" data-id="${esc(r.id)}">تمت المعالجة</button></div>`}
+          </div>`;
+        }).join("")
+      : '<p class="empty">لا توجد بلاغات.</p>';
+  }, () => { $("repCount").textContent = "—"; });
+}
+
 function startCounter() {
   onSnapshot(doc(db, "stats", "deliveries"), snap => {
     const daily = snap.exists() ? (snap.data().daily || {}) : {};
@@ -363,6 +396,7 @@ function startCounter() {
 
 function init() {
   startCounter();
+  startReports();
   $("statusFilter").innerHTML = '<option value="">كل الحالات</option>' +
     STATUSES.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
   $("pickDate").value = selectedDay;
@@ -554,6 +588,18 @@ function dataCardHtml(s) {
   </div>`;
 }
 
+/* ====== إغلاق البلاغ بعد معالجته ====== */
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button.btn-rep-done");
+  if (!b) return;
+  try {
+    await updateDoc(doc(db, "reports", b.dataset.id), { status: "تمت المعالجة", handled_at: serverTimestamp() });
+    setMsg("تم إغلاق البلاغ ✔");
+  } catch (err) {
+    setMsg("تعذر تحديث البلاغ. تحقق من الصلاحيات.");
+  }
+});
+
 /* ====== القائمة المفتوحة من البطاقة ====== */
 function renderFocus(KEYS) {
   const box = $("focusBox");
@@ -618,6 +664,7 @@ document.addEventListener("click", async e => {
   }
 
   try {
+    if (data.status === "تم التسليم") data.delivered_at = serverTimestamp();
     const prevStatus = shipments.find(x => x.id === card.dataset.id)?.status;
     await updateDoc(ref, data);
     if (data.status === "تم التسليم" && prevStatus !== "تم التسليم") {
