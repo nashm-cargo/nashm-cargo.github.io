@@ -537,6 +537,7 @@ function cardHtml(s) {
       <button class="ok btn-save">حفظ</button>
       ${s.approved !== true ? '<button class="primary btn-approve">تأكيد الدفع</button>' : ""}
       ${s.approved !== true ? '<button class="warn btn-reject">رفض</button>' : ""}
+      ${s.approved === true ? '<button class="primary btn-pdf">إنشاء PDF</button>' : ""}
       <button class="btn-delete">حذف</button>
     </div>
   </div>`;
@@ -588,6 +589,131 @@ function dataCardHtml(s) {
   </div>`;
 }
 
+/* ====== بيان الشحنة PDF ====== */
+function printShipment(s) {
+  if (!s) return;
+  const win = window.open("", "_blank");
+  if (!win) { setMsg("المتصفح منع النافذة. اسمح بالنوافذ المنبثقة لهذا الموقع."); return; }
+
+  const fmt = x => {
+    const d = toDate(x);
+    return d ? d.toLocaleString("ar", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
+  };
+  const v = x => (x === undefined || x === null || x === "") ? "—" : esc(x);
+  const pickup = s.pickup_method === "door" ? "استلام من موقع المرسل" : (s.pickup_method ? "استلام من المكتب" : "—");
+  const delivery = s.delivery_method === "door" ? "توصيل لباب المستلم" : (s.delivery_method ? "استلام من المكتب" : "—");
+  const o = findOffice(s.destination_city);
+  const direct = isDirect(s) && DIRECT_CITIES.includes(s.destination_city);
+
+  const row = (k, val) => `<tr><th>${k}</th><td>${val}</td></tr>`;
+
+  const html = `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بيان شحنة ${v(s.waybill_no)}</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 14mm; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Cairo', Tahoma, sans-serif; color: #0f2b4c; margin: 0; padding: 20px; background: #fff; }
+  .head { background: #0f2b4c; color: #fff; border-radius: 12px; padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid #ea6f2e; }
+  .brand { font-weight: 800; font-size: 22px; }
+  .brand span { color: #ea6f2e; }
+  .title { font-size: 14px; opacity: .9; }
+  .wb { margin: 18px 0 8px; font-size: 22px; font-weight: 800; direction: ltr; text-align: right; }
+  .status { display: inline-block; background: #0f2b4c; color: #fff; border-radius: 20px; padding: 6px 16px; font-weight: 700; font-size: 14px; }
+  h2 { font-size: 16px; margin: 20px 0 8px; padding-right: 10px; border-right: 4px solid #ea6f2e; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { border: 1px solid #d5dee8; padding: 9px 12px; text-align: right; vertical-align: top; }
+  th { background: #f4f7fa; width: 34%; color: #5b6b7f; font-weight: 700; }
+  td { font-weight: 700; }
+  .ltr { direction: ltr; display: inline-block; }
+  .foot { margin-top: 22px; font-size: 12px; color: #5b6b7f; text-align: center; border-top: 1px dashed #d5dee8; padding-top: 12px; }
+  .noprint { margin-top: 18px; text-align: center; }
+  .noprint button { background: #ea6f2e; color: #0f2b4c; border: 0; border-radius: 10px; padding: 12px 22px; font-family: inherit; font-size: 16px; font-weight: 800; cursor: pointer; }
+  .thanks { margin-top: 22px; background: #f4f7fa; border: 1px solid #d5dee8; border-right: 4px solid #ea6f2e; border-radius: 12px; padding: 16px 18px; }
+  .thanks h3 { margin: 0 0 8px; font-size: 17px; color: #0f2b4c; }
+  .thanks p { margin: 0 0 6px; font-size: 14px; line-height: 1.8; color: #334a63; }
+  .thanks .sign { margin-top: 10px; font-weight: 800; color: #0f2b4c; }
+  @media print { .noprint { display: none; } }
+</style>
+</head>
+<body>
+  <div class="head">
+    <div class="brand">NASHM <span>CARGO</span></div>
+    <div class="title">بيان شحنة</div>
+  </div>
+
+  <div class="wb">${v(s.waybill_no)}</div>
+  <span class="status">${v(s.status)}</span>
+
+  <h2>بيانات المرسل</h2>
+  <table>
+    ${row("الاسم", v(s.sender_name))}
+    ${row("الهاتف", `<span class="ltr">${v(s.sender_phone)}</span>`)}
+    ${row("طريقة الاستلام", pickup)}
+    ${s.pickup_address ? row("عنوان الاستلام", v(s.pickup_address)) : ""}
+  </table>
+
+  <h2>بيانات المستلم</h2>
+  <table>
+    ${row("الاسم", v(s.receiver_name))}
+    ${row("الهاتف", `<span class="ltr">${v(s.receiver_phone)}</span>`)}
+    ${row("مدينة التسليم", v(s.destination_city))}
+    ${row("طريقة التسليم", delivery)}
+    ${s.delivery_address ? row("عنوان التسليم", v(s.delivery_address)) : ""}
+  </table>
+
+  <h2>تفاصيل الشحنة</h2>
+  <table>
+    ${row("وصف الشحنة", v(s.description))}
+    ${row("تاريخ استلام الشركة", fmt(s.created_at))}
+    ${row("اعتماد الدفع", s.approved === true ? "معتمد" : "غير معتمد")}
+    ${row("تاريخ الاعتماد", fmt(s.approved_at))}
+    ${row("الوقت التقريبي", v(s.estimated_time))}
+  </table>
+
+  <h2>المواعيد</h2>
+  <table>
+    ${row("بدء الشحن", fmt(s.dispatch_at))}
+    ${s.arrival_at ? row("الوصول المتوقع إلى " + v(s.destination_city), fmt(s.arrival_at)) : ""}
+    ${direct && s.direct_at ? row("التوصيل المباشر المتوقع", fmt(s.direct_at)) : ""}
+  </table>
+
+  <h2>مكتب التسليم</h2>
+  <table>
+    ${o ? row("اسم المكتب", v(o.office)) : ""}
+    ${o ? row("الموقع", v(o.area)) : ""}
+    ${o ? row("الهاتف", o.phones.map(p => `<span class="ltr">${v(p)}</span>`).join(" / ")) : ""}
+    ${!o ? row("ملاحظة", "لا يوجد مكتب مسجّل لهذه المدينة") : ""}
+    ${row("رقم مكتب الشحن", s.office_phone ? `<span class="ltr">${v(s.office_phone)}</span>` : "—")}
+  </table>
+
+  <div class="thanks">
+    <h3>شكراً لاختياركم NASHM CARGO</h3>
+    <p>يسعدنا أن تكون شحنتكم معنا، ونعدكم بالتزام الدقة في المواعيد والعناية الكاملة بالشحنة من لحظة الاستلام حتى التسليم.</p>
+    <p>لأي استفسار عن شحنتكم، يرجى التواصل مع مكتب الشحن المذكور أعلاه، أو متابعتها عبر رابط التتبع في أسفل الصفحة.</p>
+    <p class="sign">إدارة NASHM CARGO · بالتوفيق دائماً</p>
+  </div>
+
+  <div class="foot">
+    لمتابعة الشحنة: nashm-cargo.github.io/track.html ← رقم البوليصة أعلاه<br>
+    NASHM CARGO · شحن بري من بورتسودان إلى جميع ولايات السودان
+  </div>
+
+  <div class="noprint">
+    <button onclick="window.print()">حفظ كـ PDF / طباعة</button>
+  </div>
+</body>
+</html>`;
+
+  win.document.open();
+  win.document.write(html);
+  win.document.close();
+}
+
 /* ====== إغلاق البلاغ بعد معالجته ====== */
 document.addEventListener("click", async e => {
   const b = e.target.closest("button.btn-rep-done");
@@ -629,6 +755,11 @@ document.addEventListener("click", async e => {
   if (!btn || btn.classList.contains("chip") || btn.id === "logoutBtn") return;
   const card = btn.closest(".card");
   if (!card) return;
+
+  if (btn.classList.contains("btn-pdf")) {
+    printShipment(shipments.find(x => x.id === card.dataset.id));
+    return;
+  }
 
   if (btn.classList.contains("btn-delete")) {
     if (!window.confirm("حذف هذه الشحنة نهائياً؟ لا يمكن التراجع عن هذا الإجراء.")) return;
