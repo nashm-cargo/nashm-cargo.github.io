@@ -161,10 +161,10 @@ footer .logo{height:40px}
   <form id="f" novalidate>
     <div class="two"><label>اسم المرسل<input name="n" autocomplete="name" required></label><label>رقم هاتف المرسل<input name="p" type="tel" inputmode="tel" autocomplete="tel" required></label></div>
 <div class="two"><label>اسم المستلم<input name="rn" autocomplete="off" required></label><label>رقم المستلم<input name="rp" type="tel" inputmode="tel" autocomplete="tel" required></label></div>
-    <div class="fixed"><strong>نقطة الاستلام:</strong> بورتسودان</div>
+    <label>مدينة الاستلام<select name="pc" required><option value="بورتسودان" selected>بورتسودان</option><option value="الخرطوم">الخرطوم</option><option value="بحري">بحري</option><option value="أم درمان">أم درمان</option><option value="كوستي">كوستي</option></select></label>
 <fieldset>
   <legend>طريقة الاستلام</legend>
-  <label class="radio"><input type="radio" name="pm" value="port" checked> الاستلام من نقطتنا في بورتسودان (الافتراضي)</label>
+  <label class="radio"><input type="radio" name="pm" value="port" checked> الاستلام من نقطتنا في مدينة الاستلام (الافتراضي)</label>
   <label class="radio"><input type="radio" name="pm" value="door"> استلام مباشر من مكاني</label>
 </fieldset>
 <label id="pickupWrap" hidden>عنوان الاستلام من موقعك
@@ -222,7 +222,7 @@ function norm(s) {
   return (s || "").trim().replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
 }
 function isDoorCity() {
-  return /خرطوم|درمان|بحري/.test(norm(f.city.value));
+  return /خرطوم|درمان|بحري|كوستي/.test(norm(f.city.value));
 }
 function selected(name) {
   var el = f.querySelector('input[name="' + name + '"]:checked');
@@ -263,6 +263,7 @@ f.addEventListener("submit", function (e) {
     rp: f.rp.value.trim(),
     city: f.city.value.trim(),
     pm: selected("pm"),
+    pc: f.pc.value,
     pa: f.pa.value.trim(),
     dm: isDoorCity() ? selected("dm") : "",
     da: f.da.value.trim(),
@@ -293,8 +294,8 @@ f.addEventListener("submit", function (e) {
     "هاتف المرسل: " + data.p,
     "اسم المستلم: " + data.rn,
     "رقم المستلم: " + data.rp,
-    "نقطة الاستلام: بورتسودان",
-    "طريقة الاستلام: " + (data.pm === "door" ? "استلام مباشر من موقع العميل" : "من نقطة بورتسودان"),
+    "مدينة الاستلام: " + data.pc,
+    "طريقة الاستلام: " + (data.pm === "door" ? "استلام مباشر من موقع العميل" : "من نقطة " + data.pc),
     data.pm === "door" ? "عنوان الاستلام: " + data.pa : null,
     "مدينة التسليم: " + data.city,
     data.dm ? "طريقة التسليم: " + (data.dm === "door" ? "تسليم مباشر لباب المستلم" : "عبر نقطة الشركة في المدينة") : null,

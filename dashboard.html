@@ -222,7 +222,7 @@ const TIMES = {
   3: "الوصول للمدينة 6:00 مساءً",
   4: "الوصول للمدينة 10:00 مساءً"
 };
-const DIRECT_CITIES = ["الخرطوم", "بحري", "أم درمان"];
+const DIRECT_CITIES = ["الخرطوم", "بحري", "أم درمان", "كوستي"];
 
 function estimateText(city, directRequested) {
   if (directRequested && DIRECT_CITIES.includes(city)) {
@@ -588,6 +588,7 @@ function dataCardHtml(s) {
     ${field("رقم المستلم", ph(s.receiver_phone))}
     ${field("موعد استلام الشركة للشحنة", esc(receivedAt))}
     ${field("مدينة التسليم", esc(s.destination_city))}
+    ${field("مدينة الاستلام", esc(s.pickup_city || "بورتسودان"))}
     ${field("طريقة الاستلام", pickup)}
     ${s.pickup_address ? field("عنوان الاستلام", esc(s.pickup_address)) : ""}
     ${field("طريقة التسليم", delivery)}
@@ -664,6 +665,7 @@ function printShipment(s) {
   <table>
     ${row("الاسم", v(s.sender_name))}
     ${row("الهاتف", `<span class="ltr">${v(s.sender_phone)}</span>`)}
+    ${row("مدينة الاستلام", v(s.pickup_city || "بورتسودان"))}
     ${row("طريقة الاستلام", pickup)}
     ${s.pickup_address ? row("عنوان الاستلام", v(s.pickup_address)) : ""}
   </table>
