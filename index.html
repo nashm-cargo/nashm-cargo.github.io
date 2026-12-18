@@ -224,7 +224,7 @@ function norm(s) {
   return (s || "").trim().replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
 }
 function isDoorCity() {
-  return /خرطوم|درمان|بحري|كوستي/.test(norm(f.city.value));
+  return /خرطوم|درمان|بحري|كوستي|قضارف/.test(norm(f.city.value));
 }
 function selected(name) {
   var el = f.querySelector('input[name="' + name + '"]:checked');
@@ -327,7 +327,7 @@ const CITY_GROUPS = {
   "الخرطوم": 2, "أم درمان": 2, "بحري": 2, "كسلا": 2,
   "الحصاحيصا": 2, "المناقل": 2, "الكاملين": 2, "مدني": 2,
   "عطبرة": 3, "شندي": 3, "الدامر": 3, "كوستي": 3, "الدويم": 3,
-  "الفاو": 4, "سنار": 4, "الأبيض": 4
+  "الفاو": 4, "القضارف": 4, "سنار": 4, "الأبيض": 4
 };
 const TIMES = {
   1: "الإرسال 6:00 صباحاً من اليوم التالي",
@@ -335,7 +335,7 @@ const TIMES = {
   3: "الوصول للمدينة 6:00 مساءً",
   4: "الوصول للمدينة 10:00 مساءً"
 };
-const DIRECT_CITIES = ["الخرطوم", "بحري", "أم درمان"];
+const DIRECT_CITIES = ["الخرطوم", "بحري", "أم درمان", "كوستي", "القضارف"];
 
 function eta(city, direct) {
   if (direct && DIRECT_CITIES.includes(city)) return "التوصيل المباشر 11:00 صباحاً من اليوم التالي للوصول";
